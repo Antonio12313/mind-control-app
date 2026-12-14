@@ -1,16 +1,53 @@
-import logo from "../marca/logo-arco.svg";
-import { Separator } from "@/shared/ui/separator";
+import { useState } from "react";
+import { Layout } from "@/app/layout";
+import { Hoje } from "@/features/hoje/Hoje";
+import { Ficha } from "@/features/pacientes/Ficha";
+import { Dinheiro } from "@/features/dinheiro/Dinheiro";
+import { Painel, Linha } from "@/shared/ui/base";
+import { pacientes } from "@/app/demo";
 import "@/styles/app.css";
-
 export default function App() {
+  const [pagina, set] = useState("Hoje"),
+    [oculto, toggle] = useState(false),
+    [id, escolher] = useState(3),
+    [painel, abrir] = useState("");
+  function ir(p: string) {
+    if (["Pacientes", "Hoje", "Dinheiro"].includes(p)) {
+      set(p);
+      abrir("");
+    } else abrir(p);
+  }
+  function ficha(id: number) {
+    escolher(id);
+    ir("Pacientes");
+  }
   return (
-    <main className="grid min-h-screen place-content-center justify-items-center bg-paper px-8 text-center text-ink">
-      <img src={logo} alt="Sencia Clínica" className="w-64" />
-      <Separator className="my-8 max-w-24" />
-      <p>Versão de desenvolvimento</p>
-      <p className="mt-1 text-sm">
-        O cadastro de pacientes ainda está indisponível.
-      </p>
-    </main>
+    <Layout
+      pagina={pagina}
+      ir={ir}
+      oculto={oculto}
+      alternar={() => toggle(!oculto)}
+    >
+      {pagina === "Hoje" ? (
+        <Hoje {...{ ir, oculto, abrir, ficha }} />
+      ) : pagina === "Pacientes" ? (
+        <Ficha {...{ id, oculto, abrir }} voltar={() => abrir("Pacientes")} />
+      ) : (
+        <Dinheiro {...{ oculto, abrir }} />
+      )}
+      {painel && (
+        <Painel titulo={painel} fechar={() => abrir("")}>
+          {["Pacientes", "Busca", "Agenda"].includes(painel) ? (
+            pacientes.map((p) => (
+              <Linha key={p.id} acao={() => ficha(p.id)}>
+                {oculto ? "Paciente" : p.nome}
+              </Linha>
+            ))
+          ) : (
+            <p>Prévia com dados fictícios.</p>
+          )}
+        </Painel>
+      )}
+    </Layout>
   );
 }

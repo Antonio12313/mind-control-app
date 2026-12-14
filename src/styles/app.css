@@ -1,7 +1,651 @@
 @import "tailwindcss" source("../");
-
-@theme {
-  --color-paper: #f2eee6;
-  --color-ink: #2a211d;
-  --color-border: #94483140;
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/newsreader";
+@import "./tokens.css";
+@theme inline {
+  --color-border: var(--borda);
+}
+body {
+  font:
+    16px/1.45 "Atkinson Hyperlegible Next Variable",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+.app {
+  display: grid;
+  grid-template-columns: clamp(180px, 15vw, 218px) minmax(0, 1fr);
+  height: 100dvh;
+  color: var(--tinta);
+  background: var(--fundo);
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--borda);
+  background: var(--papel);
+  padding: 24px 14px 14px;
+  overflow: auto;
+}
+.simbolo {
+  display: block;
+  background: var(--marca);
+  mask: url("../../marca/simbolo-circulo.svg") center/contain no-repeat;
+  width: 60px;
+  height: 64px;
+  margin: 0 auto 32px;
+}
+main {
+  overflow: auto;
+  padding: clamp(24px, 3vw, 48px) clamp(24px, 3.6vw, 64px) 60px;
+  scroll-padding-top: 190px;
+}
+main > * {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+h1,
+h2,
+h3 {
+  font-weight: 650;
+  line-height: 1.18;
+}
+h1 {
+  font-size: 34px;
+  letter-spacing: -0.8px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.3px;
+}
+h3 {
+  font-size: 18px;
+}
+p,
+small,
+time {
+  color: var(--suave);
+}
+small,
+time {
+  font-size: 14px;
+}
+button,
+summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 520;
+  min-height: 34px;
+}
+button:hover,
+summary:hover {
+  color: var(--marca);
+  background: var(--selecao);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid var(--marca);
+  outline-offset: 3px;
+}
+svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+  flex: none;
+}
+aside button {
+  width: 100%;
+  justify-content: start;
+  color: var(--suave);
+  padding: 11px 14px;
+  gap: 13px;
+  margin-bottom: 5px;
+}
+aside button[aria-current] {
+  background: var(--selecao);
+  color: var(--marca);
+  font-weight: 680;
+}
+.busca {
+  border: 1px solid color-mix(in srgb, var(--suave) 23%, transparent);
+  padding-block: 8px;
+  margin-bottom: 24px;
+  gap: 9px;
+  font-weight: 400;
+  font-size: 15px;
+}
+kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 13px;
+}
+.controles {
+  display: flex;
+  justify-content: space-evenly;
+}
+.controles button {
+  justify-content: center;
+  margin: 0;
+}
+.demo {
+  text-align: center;
+  font-size: 13px;
+}
+header,
+.par,
+.sessao,
+.totais,
+.cobranca,
+.mes,
+.acoes,
+.abas,
+.alerta,
+.estado span,
+.topo p,
+.totais p,
+.registro small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.par,
+.sessao {
+  justify-content: space-between;
+}
+.topo {
+  margin-bottom: 32px;
+}
+.topo p {
+  margin-top: 7px;
+  gap: 7px;
+}
+.topo svg,
+small svg,
+.link svg,
+.estado svg {
+  width: 16px;
+  height: 16px;
+}
+.primario,
+.contorno {
+  padding: 9px 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.primario {
+  background: var(--marca);
+  color: var(--fundo);
+}
+.primario:hover {
+  background: color-mix(in srgb, var(--marca) 80%, var(--tinta));
+  color: var(--fundo);
+}
+.contorno {
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--marca);
+}
+.link {
+  color: var(--marca);
+  font-size: 15px;
+  font-weight: 600;
+  padding-inline: 5px;
+}
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 355px);
+  gap: clamp(22px, 3vw, 50px);
+}
+.secao {
+  margin-block: 30px 14px;
+}
+.colunas .secao {
+  margin-top: 0;
+  margin-bottom: 25px;
+}
+.regua {
+  position: relative;
+  margin-left: 60px;
+  border-left: 1px solid var(--borda);
+}
+.hora,
+.agora,
+.sessao {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.hora {
+  border-top: 1px dashed var(--borda);
+}
+.hora span,
+.agora > span {
+  position: absolute;
+  left: -60px;
+  transform: translateY(-50%);
+  font-size: 14px;
+  font-weight: 530;
+}
+.hora span {
+  color: var(--suave);
+}
+.hora:before,
+.agora:before {
+  content: "";
+  position: absolute;
+  background: var(--borda);
+  width: 7px;
+  height: 7px;
+  left: -4px;
+  top: -4px;
+  border-radius: 50%;
+}
+.agora {
+  display: flex;
+  align-items: center;
+  color: var(--marca);
+  font-size: 13px;
+  height: 0;
+}
+.agora i {
+  height: 1.5px;
+  background: var(--marca);
+  flex: 1;
+}
+.agora strong {
+  margin-left: 8px;
+  font-weight: 650;
+}
+.agora:before {
+  background: var(--marca);
+  width: 9px;
+  height: 9px;
+  left: -5px;
+  top: -4.5px;
+}
+.sessao {
+  left: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--suave);
+  border-radius: 10px;
+  padding: 0 18px;
+}
+.feita {
+  border-left-color: var(--verde);
+}
+.proxima {
+  border-color: var(--marca);
+  background: color-mix(in srgb, var(--marca) 7%, var(--superficie));
+}
+.serif,
+.nome {
+  font-family: var(--serif);
+}
+.nome {
+  font-size: 21px;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-height: 0;
+  line-height: 1.25;
+  padding-top: 4px;
+}
+.nome:hover {
+  text-decoration: underline;
+}
+.sessao small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.estado {
+  color: var(--suave);
+  font-size: 14px;
+}
+.feita .estado {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.verde,
+.financeiro strong {
+  color: var(--verde);
+}
+.alerta {
+  color: var(--alerta);
+  gap: 5px;
+}
+.painel {
+  background: var(--superficie);
+  padding: 22px 24px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+.lateral {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.lateral .painel:first-child {
+  padding-bottom: 9px;
+}
+.linha {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 0;
+  text-align: left;
+  padding: 16px 0;
+  font-weight: 450;
+  gap: 12px;
+}
+.linha + .linha,
+.registro + .registro,
+.cobranca + .cobranca {
+  border-top: 1px solid var(--borda);
+}
+.linha svg:last-child,
+summary svg:last-child {
+  margin-left: auto;
+  color: var(--suave);
+}
+.linha svg:first-child:not(.alerta),
+summary svg:first-child {
+  color: var(--marca);
+}
+.lateral h2 {
+  margin-bottom: 8px;
+}
+.financeiro h2 {
+  margin: 0;
+}
+.financeiro p {
+  margin-top: 19px;
+  font-size: 15px;
+}
+.financeiro strong,
+.totais strong {
+  font-size: 28px;
+  font-weight: 620;
+  letter-spacing: -0.6px;
+}
+.barra {
+  height: 7px;
+  margin: 14px 0 19px;
+  background: color-mix(in srgb, var(--pendente) 25%, transparent);
+  overflow: hidden;
+  border-radius: 8px;
+}
+.barra i {
+  display: block;
+  height: 100%;
+  background: var(--verde);
+}
+.par b {
+  color: var(--pendente);
+}
+.fixo {
+  position: sticky;
+  top: calc(-1 * clamp(24px, 3vw, 48px));
+  padding-top: 16px;
+  background: var(--fundo);
+  z-index: 2;
+}
+.ficha {
+  margin: 18px 0 24px;
+}
+.avatar {
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: var(--selecao);
+  color: var(--marca);
+  font-weight: 620;
+  font-size: 22px;
+}
+.abas {
+  border-bottom: 1px solid var(--borda);
+  gap: 26px;
+  margin-bottom: 26px;
+}
+.abas button {
+  padding: 10px 2px;
+  color: var(--suave);
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.abas button[aria-pressed="true"] {
+  color: var(--marca);
+  border-color: var(--marca);
+  font-weight: 650;
+}
+summary {
+  display: flex;
+  justify-content: start;
+  gap: 14px;
+  font-size: 18px;
+  font-weight: 620;
+}
+summary small {
+  font-weight: 400;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] summary {
+  margin-bottom: 14px;
+}
+details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+details.painel {
+  padding-block: 14px;
+}
+.registro {
+  display: grid;
+  grid-template-columns: 115px 1fr auto;
+  padding: 20px 0;
+  gap: 16px;
+  align-items: start;
+}
+.registro h3 {
+  font-size: 22px;
+  font-weight: 550;
+}
+.registro p {
+  font-size: 18px;
+  line-height: 1.55;
+  max-width: 68ch;
+  margin-top: 12px;
+}
+.mes {
+  font-weight: 600;
+  font-size: 20px;
+  gap: 18px;
+}
+.mes button {
+  width: 34px;
+  border: 1px solid var(--borda);
+}
+.filtros {
+  margin-bottom: 20px;
+}
+.filtros .abas {
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  gap: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.filtros .abas button {
+  padding: 6px 16px;
+  border: 0;
+  font-size: 15px;
+}
+.filtros .abas button[aria-pressed="true"] {
+  background: var(--selecao);
+}
+.totais {
+  padding: 24px 0;
+}
+.totais > div {
+  flex: 1;
+  padding-inline: 28px;
+}
+.totais > div + div {
+  border-left: 1px solid var(--borda);
+}
+.totais p {
+  margin-bottom: 6px;
+}
+.totais > div:first-child strong {
+  color: var(--verde);
+}
+.cobranca {
+  padding: 14px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 24px;
+}
+.cobranca .serif {
+  font-size: 20px;
+}
+.cobranca b {
+  font-weight: 580;
+}
+.cobranca button {
+  padding: 5px 16px;
+}
+dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(500px, 95vw);
+  max-height: none;
+  height: 100dvh;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: -6px 0 40px #0001;
+}
+dialog::backdrop {
+  background: #160f0b55;
+}
+dialog > section {
+  padding: 28px;
+  min-height: 100%;
+}
+dialog header {
+  margin-bottom: 24px;
+}
+label {
+  display: block;
+  font-size: 15px;
+  font-weight: 520;
+}
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  display: block;
+  background: var(--superficie);
+  color: var(--tinta);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 9px 10px;
+  width: 100%;
+  margin: 5px 0;
+  font: inherit;
+  font-weight: 400;
+}
+form {
+  display: grid;
+  gap: 15px;
+}
+@media (max-width: 1180px) {
+  .sessao {
+    padding: 0 12px;
+    left: 10px;
+  }
+  .lateral .painel {
+    padding-inline: 15px;
+  }
+  .linha {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .acoes {
+    gap: 5px;
+  }
+  .acoes .primario {
+    padding: 7px 9px;
+  }
+  .colunas {
+    gap: 20px;
+  }
+  main {
+    padding-inline: 24px;
+  }
+  .nome {
+    font-size: 19px;
+  }
+  .regua {
+    margin-left: 50px;
+  }
+  .hora span,
+  .agora > span {
+    left: -50px;
+  }
+}
+@media (max-width: 1050px) {
+  .app {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  aside {
+    padding-inline: 10px;
+  }
+  .simbolo {
+    width: 44px;
+    height: 48px;
+  }
+  aside button span,
+  aside kbd,
+  .demo {
+    display: none;
+  }
+  aside button {
+    justify-content: center;
+  }
+  .controles {
+    flex-direction: column;
+  }
+  .topo {
+    margin-bottom: 24px;
+  }
+  .totais strong {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.acoes {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
