@@ -1,51 +1,16 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import logo from "../marca/logo-arco.svg";
+import { Separator } from "@/shared/ui/separator";
+import "@/styles/app.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
-
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
+export default function App() {
   return (
-    <main className="container">
-      <h1>Oi bom dia</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">salve</button>
-      </form>
-      <p>{greetMsg}</p>
+    <main className="grid min-h-screen place-content-center justify-items-center bg-paper px-8 text-center text-ink">
+      <img src={logo} alt="Sencia Clínica" className="w-64" />
+      <Separator className="my-8 max-w-24" />
+      <p>Versão de desenvolvimento</p>
+      <p className="mt-1 text-sm">
+        O cadastro de pacientes ainda está indisponível.
+      </p>
     </main>
   );
 }
-
-export default App;
