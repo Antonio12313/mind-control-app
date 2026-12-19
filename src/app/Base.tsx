@@ -9,6 +9,7 @@ import {
 } from "react";
 import { z } from "zod";
 import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
+import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
 import { Input } from "@/shared/ui/form";
@@ -522,9 +523,9 @@ export function Base({
             </div>
             <Button
               className="primario"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  window.confirm(
+                  await confirmar(
                     "Você já guardou o código de recuperação? Sem ele, não será possível recuperar esta conta se esquecer a senha.",
                   )
                 ) {

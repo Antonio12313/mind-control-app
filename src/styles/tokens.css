@@ -25,6 +25,7 @@
   --selecao: color-mix(in srgb, var(--marca) 11%, transparent);
   --serif: "Newsreader Variable", serif;
   --hora: 110px;
+  --campo-altura: 42px;
   --botao-altura: 40px;
   --botao-pad-x: 16px;
   --botao-pad-y: 8px;

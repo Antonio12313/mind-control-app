@@ -1,11 +1,20 @@
 import { Button } from "@/shared/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ZodError } from "zod";
+import {
+  CircleCheck,
+  CircleX,
+  FileText,
+  RotateCcw,
+  Trash2,
+  UserX,
+} from "lucide-react";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
 import { CampoHora, CampoMoeda, moedaInicial } from "@/shared/ui/campos";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
+import { confirmar } from "@/shared/confirmar";
 import { centavos } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
 import { formas, origens } from "@/features/dinheiro/schema";
@@ -143,12 +152,12 @@ function Formulario({
       aguarde(false);
     }
   }
-  function verFicha() {
+  async function verFicha() {
     if (!s) return;
     if (
       sujo &&
       acao !== "Salvo" &&
-      !window.confirm("Descartar as alterações desta sessão?")
+      !(await confirmar("Descartar as alterações desta sessão?"))
     )
       return;
     ficha(s.paciente);
@@ -213,7 +222,7 @@ function Formulario({
     if (!s) return;
     const estorno = s.pagamento === "Pago";
     if (
-      !window.confirm(
+      !(await confirmar(
         (estorno ? "Estornar o pagamento e " : "") +
           {
             Excluir: "excluir a sessão",
@@ -221,7 +230,7 @@ function Formulario({
             Agendada: "voltar a sessão para agendada",
           }[a] +
           "?",
-      )
+      ))
     )
       return;
     try {
@@ -234,11 +243,11 @@ function Formulario({
       );
     }
   }
-  function fecharPainel() {
+  async function fecharPainel() {
     if (
       sujo &&
       acao !== "Salvo" &&
-      !window.confirm("Descartar as alterações desta sessão?")
+      !(await confirmar("Descartar as alterações desta sessão?"))
     )
       return;
     fechar(acao === "Salvo");
@@ -467,7 +476,10 @@ function Formulario({
             </p>
           )}
           <div className="agenda-acoes agenda-larga">
-            <Button disabled={salvando} className="primario">
+            <Button
+              disabled={salvando}
+              className={s && !finalizar ? "primario" : "primario agenda-larga"}
+            >
               {finalizar
                 ? falta
                   ? "Confirmar falta"
@@ -478,36 +490,59 @@ function Formulario({
             </Button>
             {s && !finalizar && (
               <>
+                <Button
+                  type="button"
+                  className="contorno"
+                  onClick={() => void verFicha()}
+                >
+                  <FileText aria-hidden="true" />
+                  Ver ficha
+                </Button>
                 {s.status === "Agendada" ? (
                   <>
                     <Button
                       type="button"
-                      className="contorno"
+                      className="contorno agenda-concluir"
                       disabled={salvando}
                       onClick={() => void prepararFinalizacao("Realizada")}
                     >
+                      <CircleCheck aria-hidden="true" />
                       Concluir sessão
                     </Button>
                     <Button
                       type="button"
+                      className="contorno"
                       disabled={salvando}
                       onClick={() => void prepararFinalizacao("Falta")}
                     >
+                      <UserX aria-hidden="true" />
                       Registrar falta
                     </Button>
-                    <Button type="button" onClick={() => alterar("Cancelada")}>
+                    <Button
+                      type="button"
+                      className="contorno"
+                      onClick={() => void alterar("Cancelada")}
+                    >
+                      <CircleX aria-hidden="true" />
                       Cancelar sessão
                     </Button>
                   </>
                 ) : (
-                  <Button type="button" onClick={() => alterar("Agendada")}>
+                  <Button
+                    type="button"
+                    className="contorno"
+                    onClick={() => void alterar("Agendada")}
+                  >
+                    <RotateCcw aria-hidden="true" />
                     Voltar para agendada
                   </Button>
                 )}
-                <Button type="button" onClick={verFicha}>
-                  Ver ficha
-                </Button>
-                <Button type="button" onClick={() => alterar("Excluir")}>
+                <Button
+                  type="button"
+                  className="agenda-perigo"
+                  onClick={() => void alterar("Excluir")}
+                >
+                  <Trash2 aria-hidden="true" />
                   Excluir sessão
                 </Button>
               </>

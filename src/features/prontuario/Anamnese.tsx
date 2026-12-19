@@ -17,6 +17,7 @@ import { PainelAmplo } from "@/shared/ui/base";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { dataBr, idade, local } from "@/shared/datas";
+import { confirmar } from "@/shared/confirmar";
 import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
 import { mensagem, type Paciente } from "../pacientes/schema";
@@ -430,8 +431,12 @@ export function EditorAnamnese({
                         type="button"
                         className="anam-remover"
                         aria-label={`Remover familiar ${i + 1}`}
-                        onClick={() => {
-                          if (confirm("Remover este familiar da anamnese?"))
+                        onClick={async () => {
+                          if (
+                            await confirmar(
+                              "Remover este familiar da anamnese?",
+                            )
+                          )
                             alterar({
                               familia: a.familia.filter((_, j) => j !== i),
                             });

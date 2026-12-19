@@ -11,6 +11,7 @@ import {
   Wallet,
   Download,
 } from "lucide-react";
+import { confirmar } from "@/shared/confirmar";
 import { mes, titulo, dataBr, local } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import { formatarCpf } from "@/shared/ui/campos";
@@ -339,9 +340,9 @@ function Lancamentos({
             {!oculto && !l.sessao && !l.recorrencia && (
               <Button
                 className="link"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await confirmar(
                       "Excluir este lançamento? Essa ação não pode ser desfeita.",
                     )
                   )
@@ -422,10 +423,14 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
     oculto,
   };
   async function exportar(dados: Dados) {
+    if (oculto) {
+      avisar("Mostre os nomes e valores para exportar.");
+      return;
+    }
     if (
-      !window.confirm(
+      !(await confirmar(
         "O CSV inclui dados do mês e do escopo selecionados, inclusive nomes e observações. Guarde o arquivo em local seguro. Continuar?",
-      )
+      ))
     )
       return;
     try {
@@ -435,8 +440,14 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
         })
       )
         avisar("CSV salvo.");
-    } catch {
-      avisar("Não foi possível exportar. Confira as permissões da pasta.");
+    } catch (e) {
+      avisar(
+        typeof e === "string" && e.trim()
+          ? e
+          : e instanceof Error && e.message
+            ? e.message
+            : "Não foi possível exportar. Confira as permissões da pasta.",
+      );
     }
   }
   return (
@@ -450,11 +461,7 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
       <header className="topo">
         <h1>Dinheiro</h1>
         <div className="acoes">
-          <Button
-            className="link"
-            disabled={oculto}
-            onClick={() => exportar(d)}
-          >
+          <Button className="link" onClick={() => exportar(d)}>
             <Download />
             Exportar CSV
           </Button>

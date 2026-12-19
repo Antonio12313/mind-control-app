@@ -90,5 +90,7 @@ export function mensagem(erro: unknown) {
       ? issue.message
       : "Confira os campos informados.";
   }
+  if (typeof erro === "string" && erro.trim()) return erro;
+  if (erro instanceof Error && erro.message) return erro.message;
   return "Não foi possível concluir. Confira os dados e tente novamente.";
 }

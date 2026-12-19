@@ -11,6 +11,7 @@ import {
   formatarCpf,
   formatarTelefone,
 } from "@/shared/ui/campos";
+import { confirmar } from "@/shared/confirmar";
 import { dataBr } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import { arquivar, excluirPaciente, salvarPaciente } from "./service";
@@ -46,8 +47,8 @@ export function EditorPaciente({
     [data, definir] = useState(p?.nascimento ?? ""),
     [sujo, definirSujo] = useState(false);
   const { erro, ocupado, executar } = useAcao();
-  function fecharCadastro() {
-    if (sujo && !window.confirm("Descartar as alterações deste cadastro?"))
+  async function fecharCadastro() {
+    if (sujo && !(await confirmar("Descartar as alterações deste cadastro?")))
       return;
     fechar();
   }
@@ -220,10 +221,12 @@ export function Cadastro({
         <Button
           className="contorno"
           disabled={ocupado}
-          onClick={() => {
+          onClick={async () => {
             if (
               p.arquivado_em ||
-              confirm("Arquivar o cadastro e preservar todo o histórico?")
+              (await confirmar(
+                "Arquivar o cadastro e preservar todo o histórico?",
+              ))
             )
               void executar(async () => {
                 await arquivar(p.id, !p.arquivado_em);
@@ -236,9 +239,9 @@ export function Cadastro({
         <Button
           disabled={ocupado}
           className="link"
-          onClick={() => {
+          onClick={async () => {
             if (
-              confirm(
+              await confirmar(
                 "Excluir definitivamente este cadastro sem histórico? Essa ação é irreversível.",
               )
             )

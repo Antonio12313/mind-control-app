@@ -197,6 +197,16 @@ async fn exportar(banco: &Banco, nome: &str, ext: &str, dados: &[u8]) -> Resulta
     Ok(true)
 }
 #[tauri::command]
+async fn confirmar(mensagem: String) -> Resulta<bool> {
+    Ok(AsyncMessageDialog::new()
+        .set_title("Confirmar")
+        .set_description(mensagem)
+        .set_buttons(MessageButtons::OkCancel)
+        .show()
+        .await
+        == MessageDialogResult::Ok)
+}
+#[tauri::command]
 async fn exportar_csv(banco: State<'_, Banco>, conteudo: String) -> Resulta<bool> {
     exportar(&banco, "financeiro.csv", "csv", conteudo.as_bytes()).await
 }
@@ -289,6 +299,7 @@ pub fn run() {
             destino,
             guardar,
             restaurar,
+            confirmar,
             exportar_csv,
             exportar_pdf
         ])

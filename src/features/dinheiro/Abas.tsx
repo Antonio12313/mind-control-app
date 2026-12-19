@@ -1,6 +1,7 @@
 import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { CircleAlert, ChevronDown } from "lucide-react";
+import { confirmar } from "@/shared/confirmar";
 import { dataBr, titulo } from "@/shared/datas";
 import { Novo } from "@/shared/ui/base";
 import { Select } from "@/shared/ui/select";
@@ -86,8 +87,8 @@ export function Contas({
           {!oculto && (
             <Button
               className="link"
-              onClick={() => {
-                if (confirm("Excluir esta transferência?"))
+              onClick={async () => {
+                if (await confirmar("Excluir esta transferência?"))
                   executar(() => excluirTransferencia(t.id));
               }}
             >
@@ -300,8 +301,10 @@ export function Cartao(props: Props) {
                   {!oculto && (
                     <Button
                       className="link"
-                      onClick={() => {
-                        if (confirm("Desfazer o pagamento desta fatura?"))
+                      onClick={async () => {
+                        if (
+                          await confirmar("Desfazer o pagamento desta fatura?")
+                        )
                           executar(() => desfazerFatura(c.id, periodo));
                       }}
                     >
@@ -335,8 +338,12 @@ export function Cartao(props: Props) {
                       {" "}
                       <Button
                         className="link"
-                        onClick={() => {
-                          if (confirm("Desfazer o reembolso desta parcela?"))
+                        onClick={async () => {
+                          if (
+                            await confirmar(
+                              "Desfazer o reembolso desta parcela?",
+                            )
+                          )
                             executar(() => desfazerReembolso(p.id));
                         }}
                       >

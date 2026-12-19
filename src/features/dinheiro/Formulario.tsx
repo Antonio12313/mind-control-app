@@ -7,6 +7,7 @@ import { CampoMoeda } from "@/shared/ui/campos";
 import { Painel } from "@/shared/ui/base";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
+import { confirmar } from "@/shared/confirmar";
 import { dois, local, mes, titulo } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import {
@@ -548,8 +549,8 @@ export function Formulario(props: Props) {
   const [erro, avisar] = useState(""),
     [salvando, aguardar] = useState(false),
     [sujo, definirSujo] = useState(false);
-  function fecharFormulario() {
-    if (sujo && !window.confirm("Descartar as alterações deste formulário?"))
+  async function fecharFormulario() {
+    if (sujo && !(await confirmar("Descartar as alterações deste formulário?")))
       return;
     fechar();
   }
@@ -578,7 +579,7 @@ export function Formulario(props: Props) {
           if (
             l?.status === "Pago" &&
             campos.status !== "Pago" &&
-            !window.confirm("Confirmar estorno deste pagamento?")
+            !(await confirmar("Confirmar estorno deste pagamento?"))
           )
             return;
           aguardar(true);

@@ -4,6 +4,7 @@ import { CampoData } from "@/shared/ui/CampoData";
 import { Painel } from "@/shared/ui/base";
 import { Select } from "@/shared/ui/select";
 import { Input, Textarea } from "@/shared/ui/form";
+import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora } from "@/shared/datas";
 import { Erro, useAcao } from "../pacientes/interface";
 import { humores, type Historico, type Registro } from "./schema";
@@ -30,8 +31,9 @@ export function EditorRegistro({
   );
   const { ocupado, erro, executar } = useAcao();
   const [sujo, definirSujo] = useState(false);
-  function fecharRegistro() {
-    if (sujo && !window.confirm("Descartar este registro de sessão?")) return;
+  async function fecharRegistro() {
+    if (sujo && !(await confirmar("Descartar este registro de sessão?")))
+      return;
     fechar();
   }
   const escolhas = dados.sessoes.filter(

@@ -13,6 +13,7 @@ import {
   NotebookPen,
   Trash2,
 } from "lucide-react";
+import { confirmar } from "@/shared/confirmar";
 import { dataBr, idade, local } from "@/shared/datas";
 import { iniciais, reais } from "@/shared/format";
 import { Abas, Novo } from "@/shared/ui/base";
@@ -229,20 +230,21 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                 className="link"
                 disabled={ocupado}
                 onClick={() => {
-                  if (
-                    confirm(
-                      "O PDF contém dados sigilosos e ficará fora do banco criptografado. Guarde em local protegido. Exportar?",
+                  void executar(async () => {
+                    if (
+                      !(await confirmar(
+                        "O PDF contém dados sigilosos e ficará fora do banco criptografado. Guarde em local protegido. Exportar?",
+                      ))
                     )
-                  )
-                    void executar(async () => {
-                      const { exportar } = await import("../prontuario/pdf");
-                      const arquivo = await exportar(p, dados);
-                      avisar(
-                        arquivo
-                          ? `PDF salvo em ${arquivo}`
-                          : "Exportação cancelada.",
-                      );
-                    });
+                      return;
+                    const { exportar } = await import("../prontuario/pdf");
+                    const arquivo = await exportar(p, dados);
+                    avisar(
+                      arquivo
+                        ? `PDF salvo em ${arquivo}`
+                        : "Exportação cancelada.",
+                    );
+                  });
                 }}
               >
                 <FileDown />
@@ -310,13 +312,16 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                     className="ficha-excluir"
                     disabled={ocupado}
                     onClick={() => {
-                      if (confirm("Excluir este registro de sessão?"))
-                        void executar(async () => {
-                          await excluirRegistro(id, r.id);
-                          guardar(r);
-                          recarregar();
-                          avisar("");
-                        });
+                      void executar(async () => {
+                        if (
+                          !(await confirmar("Excluir este registro de sessão?"))
+                        )
+                          return;
+                        await excluirRegistro(id, r.id);
+                        guardar(r);
+                        recarregar();
+                        avisar("");
+                      });
                     }}
                   >
                     <Trash2 />
