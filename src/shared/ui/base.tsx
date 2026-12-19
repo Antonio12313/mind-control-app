@@ -4,10 +4,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 export function Painel({
   titulo,
   fechar,
+  className,
   children,
 }: {
   titulo: string;
   fechar: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -20,6 +22,7 @@ export function Painel({
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-label={titulo}
       onCancel={(e) => {
         e.preventDefault();

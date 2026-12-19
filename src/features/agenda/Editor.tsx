@@ -253,8 +253,18 @@ function Formulario({
         : s
           ? "Editar sessão"
           : "Nova sessão";
+  const campoValor =
+    escolha !== "Isenta" ? (
+      <CampoMoeda
+        nome="valor"
+        rotulo="Valor da sessão (R$)"
+        valor={valor}
+        onChange={setValor}
+        required={finalizar}
+      />
+    ) : null;
   return (
-    <Painel titulo={titulo} fechar={fecharPainel}>
+    <Painel className="painel-agenda" titulo={titulo} fechar={fecharPainel}>
       {acao === "Salvo" && s ? (
         <div className="grid gap-4">
           <Button className="primario" onClick={() => ficha(s.paciente, s.id)}>
@@ -265,19 +275,20 @@ function Formulario({
       ) : (
         <form
           ref={formRef}
+          className="form-agenda"
           onSubmit={enviar}
           onChange={() => definirSujo(true)}
         >
           {finalizar && s ? (
-            <>
+            <div className="agenda-larga agenda-resumo">
               <h2 className="serif">{paciente?.nome ?? s.nome}</h2>
               <p>
                 {dataBr(data)} · {convenio ? "Convênio" : "Particular"}
               </p>
-            </>
+            </div>
           ) : (
             <>
-              <label>
+              <label className="agenda-larga">
                 Paciente
                 <Select
                   obrigatorio
@@ -301,11 +312,11 @@ function Formulario({
                   ]}
                 />
               </label>
-              <label>
-                Data
-                <CampoData value={data} onChange={setData} required />
-              </label>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="agenda-linha agenda-linha-3 agenda-larga">
+                <label>
+                  Data
+                  <CampoData value={data} onChange={setData} required />
+                </label>
                 <label>
                   Hora
                   <CampoHora
@@ -325,70 +336,70 @@ function Formulario({
                   />
                 </label>
               </div>
-              {!s && (
-                <label>
-                  Repetir
-                  <Select
-                    nome="repetir"
-                    inicial="0"
-                    opcoes={[
-                      { valor: "0", rotulo: "Só esta vez" },
-                      { valor: "7", rotulo: "Semanal por 12 semanas" },
-                      { valor: "14", rotulo: "Quinzenal por 12 semanas" },
-                    ]}
-                  />
-                </label>
-              )}
+              <div className="agenda-linha agenda-larga">
+                {!s && (
+                  <label>
+                    Repetir
+                    <Select
+                      nome="repetir"
+                      inicial="0"
+                      opcoes={[
+                        { valor: "0", rotulo: "Só esta vez" },
+                        { valor: "7", rotulo: "Semanal por 12 semanas" },
+                        { valor: "14", rotulo: "Quinzenal por 12 semanas" },
+                      ]}
+                    />
+                  </label>
+                )}
+                {campoValor}
+              </div>
               {s?.serie && s.status === "Agendada" ? (
-                <label>
+                <label className="agenda-larga agenda-check">
                   <input type="checkbox" name="proximas" /> Alterar esta e as
                   próximas agendadas
                 </label>
               ) : null}
-              <label>
+              <label className="agenda-larga">
                 Observações
                 <Textarea
                   name="notas"
+                  rows={2}
                   defaultValue={s?.observacoes}
                   maxLength={2000}
                 />
               </label>
             </>
           )}
-          {escolha !== "Isenta" && (
-            <CampoMoeda
-              nome="valor"
-              rotulo="Valor da sessão (R$)"
-              valor={valor}
-              onChange={setValor}
-              required={finalizar}
-            />
-          )}
           {finalizar && (
             <>
-              <fieldset>
+              {campoValor && (
+                <div className="agenda-linha agenda-larga">{campoValor}</div>
+              )}
+              <fieldset className="agenda-pagamento agenda-larga">
                 <legend>{falta ? "Cobrar a falta?" : "Pagamento"}</legend>
                 {convenio && (
-                  <p>
+                  <p className="agenda-nota">
                     Convênio: sugestão de <strong>Ficou a receber</strong> com
                     vencimento em {dataBr(vencimento)}.
                   </p>
                 )}
-                {[
-                  ["Pago", "Recebi agora"],
-                  ["Pendente", "Ficou a receber"],
-                  ...(falta ? [["Isenta", "Não cobrar"]] : []),
-                ].map(([v, label]) => (
-                  <label className="py-2" key={v}>
-                    <input
-                      type="radio"
-                      name="escolha"
-                      checked={escolha === v}
-                      onChange={() => setEscolha(v)}
-                    />{" "}
-                    {label}
-                  </label>
-                ))}
+                <div className="agenda-radios">
+                  {[
+                    ["Pago", "Recebi agora"],
+                    ["Pendente", "Ficou a receber"],
+                    ...(falta ? [["Isenta", "Não cobrar"]] : []),
+                  ].map(([v, label]) => (
+                    <label key={v}>
+                      <input
+                        type="radio"
+                        name="escolha"
+                        checked={escolha === v}
+                        onChange={() => setEscolha(v)}
+                      />{" "}
+                      {label}
+                    </label>
+                  ))}
+                </div>
               </fieldset>
               {escolha === "Pendente" && (
                 <label>
@@ -415,7 +426,7 @@ function Formulario({
                       ]}
                     />
                   </label>
-                  <details>
+                  <details className="agenda-detalhes agenda-larga">
                     <summary>Data, conta e recebido como</summary>
                     <label>
                       Data de pagamento
@@ -451,56 +462,57 @@ function Formulario({
             </>
           )}
           {erro && (
-            <p role="alert" className="alerta">
+            <p role="alert" className="alerta agenda-larga">
               {erro}
             </p>
           )}
-          <Button disabled={salvando} className="primario">
-            {finalizar
-              ? falta
-                ? "Confirmar falta"
-                : "Concluir"
-              : s
-                ? "Salvar"
-                : "Agendar"}
-          </Button>
-          {s && !finalizar && (
-            <>
-              <hr />
-              {s.status === "Agendada" ? (
-                <>
-                  <Button
-                    type="button"
-                    className="contorno"
-                    disabled={salvando}
-                    onClick={() => void prepararFinalizacao("Realizada")}
-                  >
-                    Concluir sessão
+          <div className="agenda-acoes agenda-larga">
+            <Button disabled={salvando} className="primario">
+              {finalizar
+                ? falta
+                  ? "Confirmar falta"
+                  : "Concluir"
+                : s
+                  ? "Salvar"
+                  : "Agendar"}
+            </Button>
+            {s && !finalizar && (
+              <>
+                {s.status === "Agendada" ? (
+                  <>
+                    <Button
+                      type="button"
+                      className="contorno"
+                      disabled={salvando}
+                      onClick={() => void prepararFinalizacao("Realizada")}
+                    >
+                      Concluir sessão
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={salvando}
+                      onClick={() => void prepararFinalizacao("Falta")}
+                    >
+                      Registrar falta
+                    </Button>
+                    <Button type="button" onClick={() => alterar("Cancelada")}>
+                      Cancelar sessão
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="button" onClick={() => alterar("Agendada")}>
+                    Voltar para agendada
                   </Button>
-                  <Button
-                    type="button"
-                    disabled={salvando}
-                    onClick={() => void prepararFinalizacao("Falta")}
-                  >
-                    Registrar falta
-                  </Button>
-                  <Button type="button" onClick={() => alterar("Cancelada")}>
-                    Cancelar sessão
-                  </Button>
-                </>
-              ) : (
-                <Button type="button" onClick={() => alterar("Agendada")}>
-                  Voltar para agendada
+                )}
+                <Button type="button" onClick={verFicha}>
+                  Ver ficha
                 </Button>
-              )}
-              <Button type="button" onClick={verFicha}>
-                Ver ficha
-              </Button>
-              <Button type="button" onClick={() => alterar("Excluir")}>
-                Excluir sessão
-              </Button>
-            </>
-          )}
+                <Button type="button" onClick={() => alterar("Excluir")}>
+                  Excluir sessão
+                </Button>
+              </>
+            )}
+          </div>
         </form>
       )}
     </Painel>

@@ -982,3 +982,168 @@ select.campo-invalido:hover,
   min-height: var(--botao-altura);
   padding: 0;
 }
+
+/* Formulário de sessão da Agenda */
+dialog.painel-agenda {
+  inset: 0 0 0 auto;
+  transform: none;
+  width: min(500px, 95vw);
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: -6px 0 40px #0001;
+}
+dialog.painel-agenda > section {
+  min-height: 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 14px 20px 16px;
+}
+dialog.painel-agenda > section > header {
+  margin-bottom: 8px;
+}
+dialog.painel-agenda > section > header h2 {
+  font-size: 21px;
+}
+dialog.painel-agenda > section > header button {
+  min-height: 34px;
+  height: 34px;
+  width: 34px;
+  padding: 0;
+}
+.form-agenda {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  align-items: start;
+}
+.form-agenda .agenda-larga {
+  grid-column: 1 / -1;
+}
+.form-agenda label {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.form-agenda input:not([type="checkbox"], [type="radio"]),
+.form-agenda textarea,
+.form-agenda .select-trigger {
+  height: 38px;
+  min-height: 38px;
+  margin: 3px 0 0;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.form-agenda .select-trigger {
+  padding: 0 32px 0 10px;
+}
+.form-agenda textarea {
+  min-height: 46px;
+  height: 46px;
+  padding: 7px 10px;
+  resize: none;
+}
+.form-agenda .campo-data > input {
+  height: 38px;
+  min-height: 38px;
+  margin: 3px 0 0;
+  padding: 6px 40px 6px 10px;
+  font-size: 14px;
+}
+.form-agenda .campo-data > button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  right: 3px;
+}
+.form-agenda .agenda-linha,
+.form-agenda .agenda-linha-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  min-width: 0;
+}
+.form-agenda .agenda-resumo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.form-agenda .agenda-resumo h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.form-agenda .agenda-resumo p {
+  margin: 0;
+  font-size: 13px;
+}
+.form-agenda .agenda-pagamento {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.form-agenda .agenda-pagamento legend {
+  padding: 0;
+  margin-bottom: 1px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.form-agenda .agenda-nota {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+}
+.form-agenda .agenda-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.form-agenda .agenda-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.form-agenda input[type="checkbox"],
+.form-agenda input[type="radio"] {
+  margin: 0;
+}
+.form-agenda .agenda-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.form-agenda .agenda-detalhes {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+.form-agenda .agenda-detalhes[open] {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+.form-agenda .agenda-detalhes summary {
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 2px 0;
+  margin: 0;
+}
+.form-agenda .agenda-detalhes[open] summary {
+  margin-bottom: 1px;
+}
+.form-agenda .agenda-acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+.form-agenda .agenda-acoes > :first-child {
+  grid-column: 1 / -1;
+}
+.form-agenda .agenda-acoes button {
+  width: 100%;
+  min-width: 0;
+}

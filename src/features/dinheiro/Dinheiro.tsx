@@ -188,7 +188,7 @@ function Resumo({
           )}
           {itens.map((l) => (
             <div key={l.id} className="cobranca">
-              <label className="flex gap-2 items-center">
+              <label className="cobranca-check">
                 <input
                   type="checkbox"
                   checked={selecionados.includes(l.id)}
@@ -201,10 +201,12 @@ function Resumo({
                     )
                   }
                 />
-                <span className="serif">{nome(l)}</span>
-                <small className="block">
-                  Competência {dataBr(l.competencia)}
-                </small>
+                <span className="min-w-0">
+                  <span className="serif block">{nome(l)}</span>
+                  <small className="block">
+                    Competência {dataBr(l.competencia)}
+                  </small>
+                </span>
               </label>
               {l.vencimento && l.vencimento < hoje ? (
                 <small className="alerta">
