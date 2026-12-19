@@ -1,7 +1,9 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { CalendarPlus, ChevronRight } from "lucide-react";
 import { Novo } from "@/shared/ui/base";
 import { Select } from "@/shared/ui/select";
+import { Input } from "@/shared/ui/form";
 import { dataBr } from "@/shared/datas";
 import { filtrar, pacientes } from "./service";
 import { nomeDe } from "./schema";
@@ -42,7 +44,7 @@ export function Pacientes({
         />
       </header>
       <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-3 items-center mb-5">
-        <input
+        <Input
           autoFocus
           type="search"
           placeholder="Buscar por nome ou CPF"
@@ -66,13 +68,13 @@ export function Pacientes({
           aoMudar={selecionar}
           opcoes={[{ valor: "", rotulo: "Anamnese" }, "Pendente", "Preenchida"]}
         />
-        <button
+        <Button
           className="link"
           aria-pressed={arquivados}
           onClick={() => alternar(!arquivados)}
         >
           {arquivados ? "Ver ativos" : "Ver arquivados"}
-        </button>
+        </Button>
       </div>
       {salvo && (
         <p role="status" className="verde">
@@ -99,7 +101,7 @@ export function Pacientes({
           key={p.id}
           className="flex items-center gap-3 border-t border-border"
         >
-          <button className="linha" onClick={() => ficha(p.id)}>
+          <Button className="linha" onClick={() => ficha(p.id)}>
             <span className="flex-1 min-w-0 truncate">
               <span className="serif text-xl">{nomeDe(p)}</span>
               <small className="block">
@@ -125,12 +127,12 @@ export function Pacientes({
               {p.pendencias ? p.pendencias + " a receber" : "Em dia"}
             </span>
             <ChevronRight />
-          </button>
+          </Button>
           {!arquivados && (
-            <button className="link" onClick={() => agendar(p.id)}>
+            <Button className="link" onClick={() => agendar(p.id)}>
               <CalendarPlus />
               Agendar
-            </button>
+            </Button>
           )}
         </div>
       ))}

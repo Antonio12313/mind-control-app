@@ -1,8 +1,10 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays } from "lucide-react";
 import { dataBr, dataIso, local, mes } from "@/shared/datas";
 import { Calendar } from "./calendar";
+import { Input } from "./form";
 
 const emData = (iso: string) => new Date(iso + "T12:00:00");
 
@@ -49,7 +51,7 @@ export function CampoData({
   }
   return (
     <span className="campo-data" ref={raiz}>
-      <input
+      <Input
         ref={input}
         placeholder="DD/MM/AAAA"
         inputMode="numeric"
@@ -74,9 +76,9 @@ export function CampoData({
       {name && <input type="hidden" name={name} value={value} />}
       <Popover.Root open={aberto} onOpenChange={abrir}>
         <Popover.Trigger asChild>
-          <button type="button" aria-label="Escolher data">
+          <Button type="button" aria-label="Escolher data">
             <CalendarDays />
-          </button>
+          </Button>
         </Popover.Trigger>
         <Popover.Portal container={portal}>
           <Popover.Content
@@ -97,16 +99,16 @@ export function CampoData({
               }}
             />
             <span className="par">
-              <button
+              <Button
                 type="button"
                 className="link"
                 onClick={() => escolher(local())}
               >
                 Hoje
-              </button>
-              <button type="button" onClick={() => definirAberto(false)}>
+              </Button>
+              <Button type="button" onClick={() => definirAberto(false)}>
                 Fechar
-              </button>
+              </Button>
             </span>
           </Popover.Content>
         </Popover.Portal>

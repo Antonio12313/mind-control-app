@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   useCallback,
@@ -10,6 +11,7 @@ import { z } from "zod";
 import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
+import { Input } from "@/shared/ui/form";
 import "./base.css";
 
 const contaSchema = z.object({
@@ -142,15 +144,15 @@ function Restaurar({
         {recuperar
           ? "Código de recuperação da cópia"
           : "Senha que a conta tinha na cópia"}
-        <input name="segredo" type="password" required autoComplete="off" />
+        <Input name="segredo" type="password" required autoComplete="off" />
       </label>
       <Aviso texto={erro} />
-      <button disabled={ocupado} className="primario">
+      <Button disabled={ocupado} className="primario">
         {ocupado ? "Aguarde…" : "Escolher cópia para restaurar"}
-      </button>
-      <button type="button" disabled={ocupado} onClick={cancelar}>
+      </Button>
+      <Button type="button" disabled={ocupado} onClick={cancelar}>
         Cancelar
-      </button>
+      </Button>
     </form>
   );
 }
@@ -212,25 +214,25 @@ export function Seguranca() {
       </p>
       <Aviso texto={erro || (dados ? atraso(dados) : "")} />
       <div className="flex flex-wrap gap-3">
-        <button
+        <Button
           disabled={ocupado}
           className="primario"
           onClick={() => guardar(!dados?.pasta)}
         >
           {ocupado ? "Guardando…" : "Guardar cópia agora"}
-        </button>
-        <button
+        </Button>
+        <Button
           id="escolher-pasta-backup"
           disabled={ocupado}
           className="contorno"
           onClick={() => guardar(true)}
         >
           Escolher pasta
-        </button>
+        </Button>
         {!restaurar && (
-          <button disabled={ocupado} onClick={() => mudar(true)}>
+          <Button disabled={ocupado} onClick={() => mudar(true)}>
             Restaurar cópia
-          </button>
+          </Button>
         )}
       </div>
       {restaurar && (
@@ -261,14 +263,14 @@ function AlertaCopia() {
     };
   }, []);
   return texto ? (
-    <button
+    <Button
       type="button"
       className="base-alerta"
       onClick={() => window.dispatchEvent(new Event("sencia-abrir-backup"))}
     >
       <CircleAlert />
       <span>{texto}</span>
-    </button>
+    </Button>
   ) : null;
 }
 
@@ -463,7 +465,7 @@ export function Base({
           erro ? (
             <div className="base-form">
               <Aviso texto={erro} />
-              <button
+              <Button
                 className="primario"
                 onClick={() => {
                   avisar("");
@@ -471,8 +473,8 @@ export function Base({
                 }}
               >
                 Tentar novamente
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => {
                   avisar("");
@@ -480,7 +482,7 @@ export function Base({
                 }}
               >
                 Restaurar uma cópia
-              </button>
+              </Button>
             </div>
           ) : (
             <p>Abrindo…</p>
@@ -500,11 +502,11 @@ export function Base({
             </p>
             <code>{codigo}</code>
             <div className="flex flex-wrap gap-3">
-              <button className="contorno" onClick={() => window.print()}>
+              <Button className="contorno" onClick={() => window.print()}>
                 <Printer />
                 Imprimir código
-              </button>
-              <button
+              </Button>
+              <Button
                 className="contorno"
                 onClick={() => {
                   void navigator.clipboard
@@ -516,9 +518,9 @@ export function Base({
                 }}
               >
                 {copiado ? "Código copiado" : "Copiar código"}
-              </button>
+              </Button>
             </div>
-            <button
+            <Button
               className="primario"
               onClick={() => {
                 if (
@@ -533,7 +535,7 @@ export function Base({
               }}
             >
               Guardei o código
-            </button>
+            </Button>
           </div>
         ) : (
           <form className="base-form" key={tela} onSubmit={enviar}>
@@ -572,7 +574,7 @@ export function Base({
               <>
                 <label>
                   Nome da conta
-                  <input
+                  <Input
                     name="nome"
                     required
                     maxLength={120}
@@ -582,7 +584,7 @@ export function Base({
                 </label>
                 <label>
                   Usuário
-                  <input
+                  <Input
                     name="usuario"
                     required
                     maxLength={60}
@@ -591,7 +593,7 @@ export function Base({
                 </label>
                 <label>
                   Nova senha
-                  <input
+                  <Input
                     type="password"
                     name="nova"
                     required
@@ -600,7 +602,7 @@ export function Base({
                 </label>
                 <label>
                   Confirme a senha
-                  <input
+                  <Input
                     type="password"
                     name="confirmacao"
                     required
@@ -612,7 +614,7 @@ export function Base({
             {!criar && (
               <label>
                 {recuperar ? "Código de recuperação" : "Senha"}
-                <input
+                <Input
                   type="password"
                   name="segredo"
                   required
@@ -625,7 +627,7 @@ export function Base({
               <>
                 <label>
                   Nova senha
-                  <input
+                  <Input
                     type="password"
                     name="nova"
                     required
@@ -634,7 +636,7 @@ export function Base({
                 </label>
                 <label>
                   Confirme a senha
-                  <input
+                  <Input
                     type="password"
                     name="confirmacao"
                     required
@@ -644,7 +646,7 @@ export function Base({
               </>
             )}
             <Aviso texto={erro} />
-            <button className="primario" disabled={ocupado}>
+            <Button className="primario" disabled={ocupado}>
               <LockKeyhole />
               {ocupado
                 ? "Aguarde…"
@@ -653,9 +655,9 @@ export function Base({
                   : recuperar
                     ? "Salvar nova senha"
                     : "Entrar"}
-            </button>
+            </Button>
             {criar && contas.length > 0 && (
-              <button
+              <Button
                 type="button"
                 disabled={ocupado}
                 onClick={() => {
@@ -664,10 +666,10 @@ export function Base({
                 }}
               >
                 Já tenho uma conta
-              </button>
+              </Button>
             )}
             {!criar && (
-              <button
+              <Button
                 type="button"
                 disabled={ocupado}
                 onClick={() => {
@@ -676,10 +678,10 @@ export function Base({
                 }}
               >
                 {recuperar ? "Voltar" : "Esqueci minha senha"}
-              </button>
+              </Button>
             )}
             {!recuperar && (
-              <button
+              <Button
                 type="button"
                 disabled={ocupado}
                 onClick={() => {
@@ -688,10 +690,10 @@ export function Base({
                 }}
               >
                 {criar ? "Entrar em outra conta" : "Criar outra conta"}
-              </button>
+              </Button>
             )}
             {!recuperar && (
-              <button
+              <Button
                 type="button"
                 disabled={ocupado}
                 onClick={() => {
@@ -700,7 +702,7 @@ export function Base({
                 }}
               >
                 Restaurar uma cópia
-              </button>
+              </Button>
             )}
           </form>
         )}

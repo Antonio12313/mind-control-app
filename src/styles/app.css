@@ -215,6 +215,19 @@ small svg,
   font-size: 15px;
   font-weight: 600;
 }
+.acoes .primario,
+.acoes .contorno,
+.acoes .link {
+  min-width: 108px;
+}
+input:not([type="checkbox"], [type="radio"]):focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.select-trigger:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+  border-color: var(--marca);
+}
 .colunas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 355px);
@@ -604,8 +617,8 @@ textarea {
   background-color: var(--superficie);
   color: var(--tinta);
   border: 1px solid var(--borda-controle);
-  border-radius: 6px;
-  padding: 9px 10px;
+  border-radius: 8px;
+  padding: 10px 12px;
   width: 100%;
   margin: 5px 0;
   font: inherit;

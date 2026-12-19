@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -107,7 +108,7 @@ function Resumo({
             ],
           ] as const
         ).map(([label, k, quantidade, n]) => (
-          <button
+          <Button
             key={label}
             aria-pressed={somente === k}
             className={somente === k ? "primario" : "contorno"}
@@ -117,7 +118,7 @@ function Resumo({
             }}
           >
             {label} · {quantidade} · {mostrar(n)}
-          </button>
+          </Button>
         ))}
       </div>
       {somente === "documentos" ? (
@@ -154,12 +155,12 @@ function Resumo({
                 </small>
                 <b>{mostrar(l.valor)}</b>
                 {!oculto && (
-                  <button
+                  <Button
                     className="contorno"
                     onClick={() => executar(() => emitir(l))}
                   >
                     Já emiti
-                  </button>
+                  </Button>
                 )}
               </div>
             );
@@ -175,14 +176,14 @@ function Resumo({
           {!!lote.length && (
             <header className="mt-4">
               <small>Selecione outras cobranças do mesmo paciente.</small>
-              <button
+              <Button
                 className="primario"
                 onClick={() =>
                   abrir({ tipo: "Recebi", ids: lote.map((l) => l.id) })
                 }
               >
                 Receber {lote.length} · {mostrar(soma(lote))}
-              </button>
+              </Button>
             </header>
           )}
           {itens.map((l) => (
@@ -218,12 +219,12 @@ function Resumo({
                 </small>
               )}
               <b>{mostrar(l.valor)}</b>
-              <button
+              <Button
                 className="contorno"
                 onClick={() => abrir({ tipo: "Recebi", ids: [l.id] })}
               >
                 Recebi
-              </button>
+              </Button>
             </div>
           ))}
         </>
@@ -326,15 +327,15 @@ function Lancamentos({
           </b>
           <div className="acoes">
             {!(l.sessao && l.status === "Cancelado") && (
-              <button
+              <Button
                 className="link"
                 onClick={() => abrir({ tipo: "Editar lançamento", id: l.id })}
               >
                 Editar
-              </button>
+              </Button>
             )}
             {!oculto && !l.sessao && !l.recorrencia && (
-              <button
+              <Button
                 className="link"
                 onClick={() => {
                   if (
@@ -346,7 +347,7 @@ function Lancamentos({
                 }}
               >
                 Excluir
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -399,9 +400,9 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
     return (
       <p role="alert">
         Não foi possível abrir as movimentações.{" "}
-        <button className="link" onClick={() => recarregar((n) => n + 1)}>
+        <Button className="link" onClick={() => recarregar((n) => n + 1)}>
           Tentar novamente
-        </button>
+        </Button>
       </p>
     );
   const abrirComPrivacidade = (valor: Acao) => {
@@ -439,22 +440,22 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
   return (
     <div className="[overflow-wrap:anywhere]">
       {voltar && (
-        <button className="link" onClick={voltar}>
+        <Button className="link" onClick={voltar}>
           <ArrowLeft />
           Voltar
-        </button>
+        </Button>
       )}
       <header className="topo">
         <h1>Dinheiro</h1>
         <div className="acoes">
-          <button
+          <Button
             className="link"
             disabled={oculto}
             onClick={() => exportar(d)}
           >
             <Download />
             Exportar CSV
-          </button>
+          </Button>
           <Novo
             texto="Novo lançamento"
             abrir={() => abrirComPrivacidade({ tipo: "Novo lançamento" })}
@@ -463,19 +464,19 @@ export function Dinheiro({ oculto, paciente, filtro, voltar }: Entrada) {
       </header>
       <header className="filtros">
         <div className="mes">
-          <button
+          <Button
             aria-label="Mês anterior"
             onClick={() => alterar(mes(periodo, -1))}
           >
             <ChevronLeft />
-          </button>
+          </Button>
           {titulo(periodo + "-01", { month: "long", year: "numeric" })}
-          <button
+          <Button
             aria-label="Próximo mês"
             onClick={() => alterar(mes(periodo, 1))}
           >
             <ChevronRight />
-          </button>
+          </Button>
         </div>
         <Abas
           grupo="Escopo"

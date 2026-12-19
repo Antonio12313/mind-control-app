@@ -1,9 +1,11 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { z } from "zod";
 import { CampoData } from "@/shared/ui/CampoData";
 import { CampoMoeda } from "@/shared/ui/campos";
 import { Painel } from "@/shared/ui/base";
+import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { dois, local, mes, titulo } from "@/shared/datas";
 import { reais } from "@/shared/format";
@@ -63,7 +65,7 @@ function Descricao({ valor }: { valor?: string }) {
   return (
     <label>
       Descrição
-      <input name="descricao" defaultValue={valor} maxLength={255} required />
+      <Input name="descricao" defaultValue={valor} maxLength={255} required />
     </label>
   );
 }
@@ -71,7 +73,7 @@ function Dia({ nome, rotulo }: { nome: string; rotulo: string }) {
   return (
     <label>
       {rotulo}
-      <input name={nome} type="number" min={1} max={31} required />
+      <Input name={nome} type="number" min={1} max={31} required />
     </label>
   );
 }
@@ -305,7 +307,7 @@ function Lancar({
       />
       <label>
         Observações (opcional)
-        <textarea
+        <Textarea
           name="observacoes"
           rows={3}
           maxLength={2000}
@@ -331,7 +333,7 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
   const nome = (v?: string) => (
     <label>
       Nome
-      <input name="nome" maxLength={255} required defaultValue={v} />
+      <Input name="nome" maxLength={255} required defaultValue={v} />
     </label>
   );
   switch (acao.tipo) {
@@ -452,7 +454,7 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
           <Categoria natureza="Despesa" dados={d} escopo={escopo} />
           <label>
             Quantidade de parcelas
-            <input
+            <Input
               type="number"
               min="1"
               max="1200"
@@ -463,7 +465,7 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
           </label>
           <label>
             Estou na parcela
-            <input
+            <Input
               type="number"
               min="1"
               required
@@ -606,9 +608,9 @@ export function Formulario(props: Props) {
             {erro}
           </p>
         )}
-        <button className="primario" type="submit" disabled={salvando}>
+        <Button className="primario" type="submit" disabled={salvando}>
           {salvando ? "Salvando…" : "Salvar"}
-        </button>
+        </Button>
       </form>
     </Painel>
   );

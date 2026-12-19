@@ -1,8 +1,10 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ZodError } from "zod";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
 import { CampoHora, CampoMoeda, moedaInicial } from "@/shared/ui/campos";
+import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { centavos } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
@@ -50,9 +52,9 @@ export function Editor(props: Props) {
           Nomes e valores estão ocultos pelo modo de privacidade. Mostre os
           nomes para editar ou concluir esta sessão.
         </p>
-        <button className="primario mt-4" onClick={props.mostrar}>
+        <Button className="primario mt-4" onClick={props.mostrar}>
           Mostrar nomes e valores
-        </button>
+        </Button>
       </Painel>
     );
   if (!dados || !dados.pacientes.length)
@@ -63,9 +65,9 @@ export function Editor(props: Props) {
             {erro ? "A leitura falhou. Feche e tente de novo." : "Carregando…"}
           </p>
         ) : (
-          <button className="link" onClick={props.cadastro}>
+          <Button className="link" onClick={props.cadastro}>
             Cadastre um paciente para começar
-          </button>
+          </Button>
         )}
       </Painel>
     );
@@ -255,10 +257,10 @@ function Formulario({
     <Painel titulo={titulo} fechar={fecharPainel}>
       {acao === "Salvo" && s ? (
         <div className="grid gap-4">
-          <button className="primario" onClick={() => ficha(s.paciente, s.id)}>
+          <Button className="primario" onClick={() => ficha(s.paciente, s.id)}>
             Registrar a sessão
-          </button>
-          <button onClick={() => fechar(true)}>Agora não</button>
+          </Button>
+          <Button onClick={() => fechar(true)}>Agora não</Button>
         </div>
       ) : (
         <form
@@ -313,7 +315,7 @@ function Formulario({
                 </label>
                 <label>
                   Duração em minutos
-                  <input
+                  <Input
                     name="duracao"
                     required
                     type="number"
@@ -345,7 +347,7 @@ function Formulario({
               ) : null}
               <label>
                 Observações
-                <textarea
+                <Textarea
                   name="notas"
                   defaultValue={s?.observacoes}
                   maxLength={2000}
@@ -453,7 +455,7 @@ function Formulario({
               {erro}
             </p>
           )}
-          <button disabled={salvando} className="primario">
+          <Button disabled={salvando} className="primario">
             {finalizar
               ? falta
                 ? "Confirmar falta"
@@ -461,42 +463,42 @@ function Formulario({
               : s
                 ? "Salvar"
                 : "Agendar"}
-          </button>
+          </Button>
           {s && !finalizar && (
             <>
               <hr />
               {s.status === "Agendada" ? (
                 <>
-                  <button
+                  <Button
                     type="button"
                     className="contorno"
                     disabled={salvando}
                     onClick={() => void prepararFinalizacao("Realizada")}
                   >
                     Concluir sessão
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={salvando}
                     onClick={() => void prepararFinalizacao("Falta")}
                   >
                     Registrar falta
-                  </button>
-                  <button type="button" onClick={() => alterar("Cancelada")}>
+                  </Button>
+                  <Button type="button" onClick={() => alterar("Cancelada")}>
                     Cancelar sessão
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button type="button" onClick={() => alterar("Agendada")}>
+                <Button type="button" onClick={() => alterar("Agendada")}>
                   Voltar para agendada
-                </button>
+                </Button>
               )}
-              <button type="button" onClick={verFicha}>
+              <Button type="button" onClick={verFicha}>
                 Ver ficha
-              </button>
-              <button type="button" onClick={() => alterar("Excluir")}>
+              </Button>
+              <Button type="button" onClick={() => alterar("Excluir")}>
                 Excluir sessão
-              </button>
+              </Button>
             </>
           )}
         </form>

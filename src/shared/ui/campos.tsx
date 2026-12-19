@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Input } from "./form";
 
 const digitos = (v: string) => v.replace(/\D/g, "");
 
@@ -72,7 +73,7 @@ export function CampoCPF({
 }) {
   const [valor, definir] = useState(formatarCpf(inicial ?? ""));
   return (
-    <input
+    <Input
       name={nome}
       value={valor}
       onChange={(e) => {
@@ -106,7 +107,7 @@ export function CampoTelefone({
 }) {
   const [valor, definir] = useState(formatarTelefone(inicial ?? ""));
   return (
-    <input
+    <Input
       name={nome}
       value={valor}
       onChange={(e) => {
@@ -138,7 +139,7 @@ export function CampoHora({
 }) {
   const [valor, definir] = useState(formatarHora(inicial));
   return (
-    <input
+    <Input
       name={nome}
       value={valor}
       onChange={(e) => definir(formatarHora(e.target.value))}
@@ -174,7 +175,7 @@ export function CampoMoeda({
   return (
     <label>
       {rotulo}
-      <input
+      <Input
         name={nome}
         value={valor}
         onChange={(e) => {

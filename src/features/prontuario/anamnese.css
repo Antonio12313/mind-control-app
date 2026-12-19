@@ -337,7 +337,7 @@ dialog.dialogo-amplo::backdrop {
   background-color: var(--superficie);
   border: 1px solid var(--borda-controle);
   border-radius: 8px;
-  padding: 8px 11px;
+  padding: 9px 12px;
   color: var(--tinta);
   transition:
     border-color 0.15s ease,
@@ -705,6 +705,7 @@ dialog.dialogo-amplo::backdrop {
   margin-left: auto;
 }
 .anam-rodape-acoes button {
+  min-width: 108px;
   min-height: var(--botao-altura);
   padding: var(--botao-pad-y) var(--botao-pad-x);
 }

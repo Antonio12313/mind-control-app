@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { ChevronRight, Plus, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 export function Painel({
@@ -31,9 +32,9 @@ export function Painel({
       <section>
         <header>
           <h2>{titulo}</h2>
-          <button aria-label="Fechar" onClick={fechar}>
+          <Button aria-label="Fechar" onClick={fechar}>
             <X />
-          </button>
+          </Button>
         </header>
         {children}
       </section>
@@ -78,14 +79,14 @@ export function PainelAmplo({
       <div className="amplo-caixa">
         <header className="amplo-cabecalho">
           <div className="amplo-titulo">{cabecalho}</div>
-          <button
+          <Button
             type="button"
             className="amplo-fechar"
             aria-label="Fechar"
             onClick={fechar}
           >
             <X />
-          </button>
+          </Button>
         </header>
         {abas && <div className="amplo-abas">{abas}</div>}
         <div className="amplo-corpo">{children}</div>
@@ -108,9 +109,9 @@ export function Abas({
   return (
     <div className="abas" role="group" aria-label={grupo}>
       {opcoes.map((a) => (
-        <button key={a} aria-pressed={ativa === a} onClick={() => mudar(a)}>
+        <Button key={a} aria-pressed={ativa === a} onClick={() => mudar(a)}>
           {a}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -125,10 +126,10 @@ export function Novo({
   contorno?: boolean;
 }) {
   return (
-    <button className={contorno ? "contorno" : "primario"} onClick={abrir}>
+    <Button className={contorno ? "contorno" : "primario"} onClick={abrir}>
       <Plus />
       {texto}
-    </button>
+    </Button>
   );
 }
 export function Linha({
@@ -139,9 +140,9 @@ export function Linha({
   acao: () => void;
 }) {
   return (
-    <button className="linha" onClick={acao}>
+    <Button className="linha" onClick={acao}>
       {children}
       <ChevronRight size={17} />
-    </button>
+    </Button>
   );
 }

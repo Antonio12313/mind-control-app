@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { mensagem } from "./schema";
@@ -41,9 +42,9 @@ export function useLeitura<T>(
     estado: erro ? (
       <div>
         <Erro texto={erro} />
-        <button className="link" onClick={recarregar}>
+        <Button className="link" onClick={recarregar}>
           Tentar novamente
-        </button>
+        </Button>
       </div>
     ) : (
       <p role="status">Carregando…</p>

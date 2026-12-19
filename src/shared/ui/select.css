@@ -12,9 +12,9 @@
   height: 42px;
   min-height: 42px;
   margin: 5px 0;
-  padding: 0 12px 0 11px;
+  padding: 0 14px 0 12px;
   border: 1px solid var(--borda-controle);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--superficie);
   color: var(--tinta);
   font: inherit;
@@ -29,7 +29,7 @@
 }
 .select-trigger:focus-visible {
   outline: 2px solid var(--marca);
-  outline-offset: 1px;
+  outline-offset: 2px;
   border-color: var(--marca);
 }
 .select-trigger[data-placeholder] {

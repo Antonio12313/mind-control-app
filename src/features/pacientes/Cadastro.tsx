@@ -1,7 +1,9 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
 import { Select } from "@/shared/ui/select";
+import { Input, Textarea } from "@/shared/ui/form";
 import {
   CampoCPF,
   CampoMoeda,
@@ -61,7 +63,7 @@ export function EditorPaciente({
   ) => (
     <label>
       {campos[chave]}
-      <input
+      <Input
         name={chave}
         required={extra?.required}
         type={chave === "email" ? "email" : "text"}
@@ -135,7 +137,7 @@ export function EditorPaciente({
             {texto("convenio_nome", { required: true })}
             <label>
               Prazo em dias
-              <input
+              <Input
                 name="prazo_convenio_dias"
                 type="number"
                 min={0}
@@ -156,7 +158,7 @@ export function EditorPaciente({
         </details>
         <label>
           Observações
-          <textarea
+          <Textarea
             name="observacoes"
             rows={3}
             maxLength={2000}
@@ -164,9 +166,9 @@ export function EditorPaciente({
           />
         </label>
         <Erro texto={erro} />
-        <button className="primario" disabled={ocupado}>
+        <Button className="primario" disabled={ocupado}>
           {ocupado ? "Salvando…" : "Salvar"}
-        </button>
+        </Button>
       </form>
     </Painel>
   );
@@ -196,9 +198,9 @@ export function Cadastro({
     <>
       <header className="secao">
         <h2>Dados cadastrais</h2>
-        <button className="contorno" onClick={() => mostrar(true)}>
+        <Button className="contorno" onClick={() => mostrar(true)}>
           Editar paciente
-        </button>
+        </Button>
       </header>
       <dl className="painel grid grid-cols-2 gap-4">
         {(Object.keys(campos) as (keyof typeof campos)[])
@@ -215,7 +217,7 @@ export function Cadastro({
           ))}
       </dl>
       <div className="acoes">
-        <button
+        <Button
           className="contorno"
           disabled={ocupado}
           onClick={() => {
@@ -230,8 +232,8 @@ export function Cadastro({
           }}
         >
           {p.arquivado_em ? "Reativar" : "Arquivar"}
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={ocupado}
           className="link"
           onClick={() => {
@@ -247,7 +249,7 @@ export function Cadastro({
           }}
         >
           Excluir definitivamente
-        </button>
+        </Button>
       </div>
       <Erro texto={erro} />
       {editar && (

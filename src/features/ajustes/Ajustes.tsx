@@ -1,6 +1,8 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Seguranca } from "@/app/Base";
+import { Input } from "@/shared/ui/form";
 import { mensagem } from "@/features/pacientes/schema";
 import { carregarProfissional, salvarProfissional } from "./service";
 
@@ -81,7 +83,7 @@ export function Ajustes({
             <p role="alert" className="alerta">
               {erro}
             </p>
-            <button
+            <Button
               className="contorno"
               onClick={() => {
                 avisar("");
@@ -91,7 +93,7 @@ export function Ajustes({
               }}
             >
               Tentar novamente
-            </button>
+            </Button>
           </div>
         ) : (
           <p role="status">Carregando ajustes…</p>
@@ -101,7 +103,7 @@ export function Ajustes({
           <h2>Profissional</h2>
           <label>
             Nome profissional
-            <input
+            <Input
               name="nome"
               defaultValue={dados.nome}
               maxLength={255}
@@ -110,7 +112,7 @@ export function Ajustes({
           </label>
           <label>
             CRP
-            <input
+            <Input
               name="crp"
               defaultValue={dados.crp}
               maxLength={60}
@@ -119,7 +121,7 @@ export function Ajustes({
           </label>
           <label>
             Bloqueio automático por inatividade (minutos)
-            <input
+            <Input
               name="tempo_bloqueio"
               type="number"
               min={1}
@@ -134,9 +136,9 @@ export function Ajustes({
             </p>
           )}
           {salvo && <p role="status">Ajustes salvos.</p>}
-          <button className="primario" disabled={ocupado}>
+          <Button className="primario" disabled={ocupado}>
             {ocupado ? "Salvando…" : "Salvar ajustes"}
-          </button>
+          </Button>
         </form>
       )}
       <section className="painel base-config">
@@ -150,9 +152,9 @@ export function Ajustes({
           tela de entrada.
         </p>
         {bloquear && (
-          <button className="contorno" onClick={bloquear}>
+          <Button className="contorno" onClick={bloquear}>
             Sair e trocar de conta
-          </button>
+          </Button>
         )}
       </section>
       <Seguranca />

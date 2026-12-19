@@ -1,7 +1,9 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { CampoData } from "@/shared/ui/CampoData";
 import { Painel } from "@/shared/ui/base";
 import { Select } from "@/shared/ui/select";
+import { Input, Textarea } from "@/shared/ui/form";
 import { dataBr, hora } from "@/shared/datas";
 import { Erro, useAcao } from "../pacientes/interface";
 import { humores, type Historico, type Registro } from "./schema";
@@ -93,7 +95,7 @@ export function EditorRegistro({
             </legend>
             <div className="flex flex-wrap gap-1 mt-1">
               {humores.map((v) => (
-                <button
+                <Button
                   type="button"
                   key={v}
                   className={r[k] === v ? "primario" : "contorno"}
@@ -102,14 +104,14 @@ export function EditorRegistro({
                   onClick={() => definir({ ...r, [k]: r[k] === v ? null : v })}
                 >
                   {v}
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
         ))}
         <label>
           Demanda principal
-          <input
+          <Input
             required
             maxLength={255}
             value={r.demanda}
@@ -118,7 +120,7 @@ export function EditorRegistro({
         </label>
         <label>
           Anotações
-          <textarea
+          <Textarea
             rows={6}
             maxLength={2000}
             value={r.anotacoes}
@@ -128,9 +130,9 @@ export function EditorRegistro({
         <Erro texto={erro} />
         <div className="par">
           <small>Ctrl ou ⌘ + Enter</small>
-          <button className="primario" disabled={ocupado}>
+          <Button className="primario" disabled={ocupado}>
             Salvar registro
-          </button>
+          </Button>
         </div>
       </form>
     </Painel>

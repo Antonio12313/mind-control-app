@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   BookOpen,
@@ -13,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { PainelAmplo } from "@/shared/ui/base";
+import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { dataBr, idade, local } from "@/shared/datas";
 import { iniciais } from "@/shared/format";
@@ -144,7 +146,7 @@ export function EditorAnamnese({
   }
   function texto(k: Demanda | "observacoes", linhas = 2) {
     return (
-      <textarea
+      <Textarea
         rows={linhas}
         maxLength={5000}
         value={a[k]}
@@ -212,7 +214,7 @@ export function EditorAnamnese({
                   ? avaliadas
                   : 0;
             return (
-              <button
+              <Button
                 key={item.id}
                 ref={(el) => {
                   botoesAba.current[item.id] = el;
@@ -233,7 +235,7 @@ export function EditorAnamnese({
                     {item.id === "percepcoes" ? `${contagem}/5` : contagem}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -271,25 +273,25 @@ export function EditorAnamnese({
             <Erro texto={erro} />
           </div>
           <div className="anam-rodape-acoes">
-            <button
+            <Button
               type="button"
               className="link"
               disabled={ocupado}
               onClick={() => void concluir(true)}
             >
               Fechar
-            </button>
+            </Button>
             {proximaAba ? (
               <>
-                <button
+                <Button
                   type="button"
                   className="contorno"
                   disabled={ocupado}
                   onClick={() => void concluir(false)}
                 >
                   Salvar anamnese
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="primario"
                   disabled={ocupado}
@@ -297,17 +299,17 @@ export function EditorAnamnese({
                 >
                   Próxima: {proximaAba.rotulo}
                   <ChevronRight aria-hidden="true" />
-                </button>
+                </Button>
               </>
             ) : (
-              <button
+              <Button
                 type="button"
                 className="primario"
                 disabled={ocupado}
                 onClick={() => void concluir(false)}
               >
                 Salvar anamnese
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -360,7 +362,7 @@ export function EditorAnamnese({
               />
             </Campo>
             <Campo rotulo={rotulos.ocupacao} className="anam-col-4">
-              <input
+              <Input
                 maxLength={255}
                 value={a.ocupacao}
                 onChange={(e) => alterar({ ocupacao: e.target.value })}
@@ -403,14 +405,14 @@ export function EditorAnamnese({
                   Registre quem compõe a rede familiar do paciente.
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
                 className="contorno"
                 onClick={adicionarFamiliar}
               >
                 <Plus aria-hidden="true" />
                 Adicionar familiar
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -424,7 +426,7 @@ export function EditorAnamnese({
                   >
                     <div className="anam-familiar-topo">
                       <h4 id={`anam-familiar-${i}`}>Familiar {i + 1}</h4>
-                      <button
+                      <Button
                         type="button"
                         className="anam-remover"
                         aria-label={`Remover familiar ${i + 1}`}
@@ -437,18 +439,18 @@ export function EditorAnamnese({
                       >
                         <Trash2 aria-hidden="true" />
                         Remover
-                      </button>
+                      </Button>
                     </div>
                     <div className="anam-familiar-campos">
                       <Campo rotulo="Nome" className="anam-fam-nome">
-                        <input
+                        <Input
                           value={f.nome}
                           maxLength={255}
                           onChange={(e) => membro(i, { nome: e.target.value })}
                         />
                       </Campo>
                       <Campo rotulo="Idade" className="anam-fam-idade">
-                        <input
+                        <Input
                           type="number"
                           min={0}
                           max={120}
@@ -467,7 +469,7 @@ export function EditorAnamnese({
                         rotulo="Parentesco"
                         className="anam-fam-parentesco"
                       >
-                        <input
+                        <Input
                           value={f.parentesco}
                           maxLength={255}
                           onChange={(e) =>
@@ -479,7 +481,7 @@ export function EditorAnamnese({
                         rotulo="Profissão ou ocupação"
                         className="anam-fam-profissao"
                       >
-                        <input
+                        <Input
                           value={f.ocupacao}
                           maxLength={255}
                           onChange={(e) =>
@@ -503,14 +505,14 @@ export function EditorAnamnese({
                   </div>
                 ))}
               </div>
-              <button
+              <Button
                 type="button"
                 className="contorno anam-add"
                 onClick={adicionarFamiliar}
               >
                 <Plus aria-hidden="true" />
                 Adicionar familiar
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -528,7 +530,7 @@ export function EditorAnamnese({
               <div className="anam-campos">
                 <Campo rotulo={rotulos.queixa}>{texto("queixa", 4)}</Campo>
                 <Campo rotulo={rotulos.desde}>
-                  <input
+                  <Input
                     maxLength={255}
                     value={a.desde}
                     onChange={(e) => alterar({ desde: e.target.value })}
@@ -571,7 +573,7 @@ export function EditorAnamnese({
                   </label>
                   {!!a.acompanhamento && (
                     <Campo rotulo={rotulos.duracao_anterior}>
-                      <input
+                      <Input
                         value={a.duracao_anterior}
                         maxLength={255}
                         onChange={(e) =>
@@ -617,14 +619,14 @@ export function EditorAnamnese({
                       aria-label={rotulos[k]}
                     >
                       {avaliacoes.map((opcao) => (
-                        <button
+                        <Button
                           type="button"
                           key={opcao.texto}
                           aria-pressed={a[k] === opcao.valor}
                           onClick={() => alterar({ [k]: opcao.valor })}
                         >
                           {opcao.texto}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>

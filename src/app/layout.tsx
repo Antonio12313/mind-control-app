@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import {
   CalendarDays,
   CalendarCheck,
@@ -86,7 +87,7 @@ export function Layout({
     <div className="app" data-tema={temas[tema]}>
       <aside>
         <span className="simbolo" role="img" aria-label="Sencia Clínica" />
-        <button
+        <Button
           className="busca"
           title="Buscar paciente"
           aria-label="Buscar paciente"
@@ -97,10 +98,10 @@ export function Layout({
           <Search />
           <span>Buscar</span>
           <kbd>{atalhoBusca}</kbd>
-        </button>
+        </Button>
         <nav aria-label="Principal">
           {itens.map(([nome, Icon]) => (
-            <button
+            <Button
               key={nome}
               title={nome}
               aria-label={nome}
@@ -110,11 +111,11 @@ export function Layout({
             >
               <Icon />
               <span>{nome}</span>
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="mt-auto" />
-        <button
+        <Button
           title="Ajustes"
           aria-label="Ajustes"
           data-dica="Ajustes"
@@ -122,9 +123,9 @@ export function Layout({
         >
           <Settings />
           <span>Ajustes</span>
-        </button>
+        </Button>
         {bloquear && (
-          <button
+          <Button
             title="Sair ou trocar de conta"
             aria-label="Sair ou trocar de conta"
             data-dica="Sair / trocar"
@@ -132,11 +133,11 @@ export function Layout({
           >
             <LogOut />
             <span>Sair / trocar</span>
-          </button>
+          </Button>
         )}
         <Separator className="my-2" />
         <div className="controles">
-          <button
+          <Button
             title={privacidade}
             aria-label={privacidade}
             aria-pressed={oculto}
@@ -144,15 +145,15 @@ export function Layout({
             onClick={alternar}
           >
             {oculto ? <EyeOff /> : <Eye />}
-          </button>
-          <button
+          </Button>
+          <Button
             aria-label={"Tema " + nomeTema}
             title={"Tema " + nomeTema + " · Alternar"}
             data-dica={"Tema " + nomeTema}
             onClick={mudarTema}
           >
             <Icone />
-          </button>
+          </Button>
         </div>
       </aside>
       <div className="sr-only" role="status" aria-live="polite">
@@ -163,9 +164,9 @@ export function Layout({
           <div className="aviso-privacidade" role="status">
             <EyeOff />
             <span>Privacidade ativa: nomes e valores ocultos.</span>
-            <button className="link" onClick={alternar}>
+            <Button className="link" onClick={alternar}>
               Mostrar nomes e valores
-            </button>
+            </Button>
           </div>
         )}
         {children}

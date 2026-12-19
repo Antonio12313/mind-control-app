@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Linha, Painel } from "@/shared/ui/base";
+import { Input } from "@/shared/ui/form";
 import { dataBr } from "@/shared/datas";
 import { filtrar, pacientes } from "./service";
 import { nomeDe, type Paciente } from "./schema";
@@ -35,7 +36,7 @@ export function BuscaPaciente({
   const achados = lista ? filtrar(lista, termo, "", "", false) : [];
   return (
     <Painel titulo="Buscar paciente" fechar={fechar}>
-      <input
+      <Input
         data-autofocus
         autoFocus
         type="search"

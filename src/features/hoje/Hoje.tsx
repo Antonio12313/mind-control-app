@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -220,21 +221,21 @@ export function Hoje({
       {agenda && (
         <header className="filtros">
           <div className="acoes">
-            <button className="contorno" onClick={() => selecionar(hoje)}>
+            <Button className="contorno" onClick={() => selecionar(hoje)}>
               Hoje
-            </button>
-            <button aria-label="Anterior" onClick={() => pular(-1)}>
+            </Button>
+            <Button aria-label="Anterior" onClick={() => pular(-1)}>
               <ChevronLeft />
-            </button>
+            </Button>
             <CampoData
               value={data}
               onChange={(v) => {
                 if (v) selecionar(v);
               }}
             />
-            <button aria-label="Seguinte" onClick={() => pular(1)}>
+            <Button aria-label="Seguinte" onClick={() => pular(1)}>
               <ChevronRight />
-            </button>
+            </Button>
           </div>
           <Abas ativa={modo} opcoes={["Semana", "Dia"]} mudar={modoAgenda} />
         </header>
@@ -263,12 +264,12 @@ export function Hoje({
             <div role="alert" className="alerta">
               <CircleAlert />
               <span>Não foi possível carregar a agenda.</span>
-              <button
+              <Button
                 className="link"
                 onClick={() => repetirAgenda((n) => n + 1)}
               >
                 Tentar novamente
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -276,12 +277,12 @@ export function Hoje({
                 <div role="alert" className="alerta">
                   <CircleAlert />
                   <span>Não foi possível atualizar a agenda.</span>
-                  <button
+                  <Button
                     className="link"
                     onClick={() => repetirAgenda((n) => n + 1)}
                   >
                     Tentar novamente
-                  </button>
+                  </Button>
                 </div>
               )}
               {lista && !ativas.length && (
@@ -290,12 +291,12 @@ export function Hoje({
                     ? "Sem sessões neste período. Use Nova sessão para agendar."
                     : "Seu dia está livre. Agende uma sessão quando quiser."}
                   {!agenda && (
-                    <button
+                    <Button
                       className="link ml-2"
                       onClick={() => abrir({ data: hoje })}
                     >
                       Agendar sessão
-                    </button>
+                    </Button>
                   )}
                 </p>
               )}
@@ -309,12 +310,12 @@ export function Hoje({
                       return (
                         <div key={d}>
                           {semana && (
-                            <button
+                            <Button
                               className={"dia " + (d === hoje ? "link" : "")}
                               onClick={() => abrirData(d)}
                             >
                               {titulo(d, { weekday: "short" })} {dataBr(d)}
-                            </button>
+                            </Button>
                           )}
                           <div
                             className="regua"
@@ -330,7 +331,7 @@ export function Hoje({
                                     m < s.inicio + s.duracao,
                                 );
                                 return (
-                                  <button
+                                  <Button
                                     key={m}
                                     className="hora"
                                     tabIndex={ocupado ? -1 : 0}
@@ -369,7 +370,7 @@ export function Hoje({
                                     }}
                                   >
                                     {!i && <span>{hora(m)}</span>}
-                                  </button>
+                                  </Button>
                                 );
                               },
                             )}
@@ -392,7 +393,7 @@ export function Hoje({
                                 return (
                                   <div role="listitem" key={s.id}>
                                     {semana || s.duracao < 35 ? (
-                                      <button
+                                      <Button
                                         className={
                                           "sessao curta " +
                                           (feita
@@ -416,7 +417,7 @@ export function Hoje({
                                           {estado}
                                           {s.risco && !oculto ? " · Risco" : ""}
                                         </span>
-                                      </button>
+                                      </Button>
                                     ) : (
                                       <article
                                         className={
@@ -436,13 +437,13 @@ export function Hoje({
                                       >
                                         <div className="min-w-0">
                                           <h3 className="nome-titulo">
-                                            <button
+                                            <Button
                                               className="nome"
                                               title={nome(s)}
                                               onClick={() => ficha(s.paciente)}
                                             >
                                               {nome(s)}
-                                            </button>
+                                            </Button>
                                           </h3>
                                           <small>
                                             {hora(s.inicio)} – {final} ·{" "}
@@ -457,15 +458,15 @@ export function Hoje({
                                         </div>
                                         {atual ? (
                                           <div className="acoes">
-                                            <button
+                                            <Button
                                               className="link"
                                               onClick={() =>
                                                 abrir({ s, data: d })
                                               }
                                             >
                                               Editar
-                                            </button>
-                                            <button
+                                            </Button>
+                                            <Button
                                               className="primario"
                                               title="Concluir (Alt+C)"
                                               onClick={() =>
@@ -478,10 +479,10 @@ export function Hoje({
                                             >
                                               <Check />
                                               Concluir
-                                            </button>
+                                            </Button>
                                           </div>
                                         ) : (
-                                          <button
+                                          <Button
                                             onClick={() =>
                                               abrir({ s, data: d })
                                             }
@@ -514,7 +515,7 @@ export function Hoje({
                                                 <ChevronRight />
                                               </>
                                             )}
-                                          </button>
+                                          </Button>
                                         )}
                                       </article>
                                     )}
@@ -543,15 +544,15 @@ export function Hoje({
                       {dias.map((d) => (
                         <section key={d}>
                           <header>
-                            <button
+                            <Button
                               className="link"
                               onClick={() => abrirData(d)}
                             >
                               {titulo(d, { weekday: "long" })}, {dataBr(d)}
-                            </button>
-                            <button onClick={() => abrir({ data: d })}>
+                            </Button>
+                            <Button onClick={() => abrir({ data: d })}>
                               Agendar
-                            </button>
+                            </Button>
                           </header>
                           {ativas
                             .filter((s) => s.data === d)
@@ -594,12 +595,12 @@ export function Hoje({
                   <CircleAlert />
                   Não foi possível carregar pendências e resumo.
                 </p>
-                <button
+                <Button
                   className="link"
                   onClick={() => repetirLateral((n) => n + 1)}
                 >
                   Tentar novamente
-                </button>
+                </Button>
               </div>
             ) : r ? (
               <>
@@ -649,10 +650,10 @@ export function Hoje({
                 <div className="painel financeiro">
                   <header>
                     <h2>{titulo(hoje, { month: "long" })}</h2>
-                    <button className="link" onClick={() => dinheiro()}>
+                    <Button className="link" onClick={() => dinheiro()}>
                       Dinheiro
                       <ArrowUpRight />
-                    </button>
+                    </Button>
                   </header>
                   <p>Recebido no mês</p>
                   <strong>{oculto ? "••••" : reais(r.entrou)}</strong>

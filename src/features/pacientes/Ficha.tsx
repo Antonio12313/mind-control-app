@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -53,9 +54,9 @@ function Pagamentos({ id, abrir }: { id: number; abrir: () => void }) {
     <>
       <header className="secao">
         <h2>Pagamentos</h2>
-        <button className="contorno" onClick={abrir}>
+        <Button className="contorno" onClick={abrir}>
           Ver em Dinheiro
-        </button>
+        </Button>
       </header>
       {!valor.length && <p>Nenhum lançamento vinculado a este cadastro.</p>}
       {valor.map((l, i) => (
@@ -80,12 +81,12 @@ export function Ficha(props: Props) {
           privacidade.
         </p>
         <div className="acoes mt-4">
-          <button className="primario" onClick={props.mostrar}>
+          <Button className="primario" onClick={props.mostrar}>
             Mostrar nomes e valores
-          </button>
-          <button className="contorno" onClick={props.voltar}>
+          </Button>
+          <Button className="contorno" onClick={props.voltar}>
             Voltar
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -108,10 +109,10 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
   return (
     <>
       <div className="fixo">
-        <button className="link" onClick={voltar}>
+        <Button className="link" onClick={voltar}>
           <ArrowLeft />
           Pacientes
-        </button>
+        </Button>
         <header className="topo ficha ficha-topo">
           <div className="flex items-center gap-4 min-w-0">
             <div className="avatar shrink-0">{iniciais(nome)}</div>
@@ -139,10 +140,10 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
           {p.arquivado_em ? (
             <small>Cadastro arquivado</small>
           ) : (
-            <button className="primario" onClick={() => agendar(id)}>
+            <Button className="primario" onClick={() => agendar(id)}>
               <CalendarPlus />
               Agendar
-            </button>
+            </Button>
           )}
         </header>
         <Abas
@@ -197,13 +198,13 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                     </div>
                   ))}
                 </dl>
-                <button
+                <Button
                   className="contorno ficha-anamnese-editar"
                   onClick={() => abrir(true)}
                 >
                   <Pencil />
                   {a.rascunho ? "Continuar anamnese" : "Editar anamnese"}
-                </button>
+                </Button>
               </div>
             </details>
           ) : (
@@ -215,16 +216,16 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                 <h2>Anamnese</h2>
                 <p>Nenhuma anamnese preenchida.</p>
               </div>
-              <button className="contorno" onClick={() => abrir(true)}>
+              <Button className="contorno" onClick={() => abrir(true)}>
                 <BookOpen />
                 Preencher anamnese
-              </button>
+              </Button>
             </div>
           )}
           <header className="secao ficha-registros-topo">
             <h2>Registros de sessão</h2>
             <div className="acoes">
-              <button
+              <Button
                 className="link"
                 disabled={ocupado}
                 onClick={() => {
@@ -246,7 +247,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
               >
                 <FileDown />
                 Exportar PDF
-              </button>
+              </Button>
               <Novo texto="Novo registro" abrir={() => editar("novo")} />
             </div>
           </header>
@@ -255,7 +256,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
           {excluido && (
             <p>
               Registro excluído.{" "}
-              <button
+              <Button
                 className="link"
                 disabled={ocupado}
                 onClick={() =>
@@ -268,7 +269,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                 }
               >
                 Desfazer
-              </button>
+              </Button>
             </p>
           )}
           <div className="ficha-registros">
@@ -299,11 +300,11 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                   <p className="serif whitespace-pre-wrap">{r.anotacoes}</p>
                 </div>
                 <div className="acoes">
-                  <button className="link" onClick={() => editar(r)}>
+                  <Button className="link" onClick={() => editar(r)}>
                     <Pencil />
                     Editar
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     title="Excluir registro"
                     aria-label="Excluir registro"
                     className="ficha-excluir"
@@ -319,7 +320,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                     }}
                   >
                     <Trash2 />
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}

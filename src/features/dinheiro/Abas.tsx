@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { CircleAlert, ChevronDown } from "lucide-react";
 import { dataBr, titulo } from "@/shared/datas";
@@ -60,12 +61,12 @@ export function Contas({
           <b>{nome(c.id)}</b>
           <small>{c.tipo}</small>
           <b>{mostrar(saldo(d, c, hoje))}</b>
-          <button
+          <Button
             className="link"
             onClick={() => abrir({ tipo: "Editar conta", id: c.id })}
           >
             Editar
-          </button>
+          </Button>
         </div>
       ))}
       <header className="secao">
@@ -83,7 +84,7 @@ export function Contas({
           <time>{dataBr(t.data)}</time>
           <b>{mostrar(t.valor)}</b>
           {!oculto && (
-            <button
+            <Button
               className="link"
               onClick={() => {
                 if (confirm("Excluir esta transferência?"))
@@ -91,7 +92,7 @@ export function Contas({
               }}
             >
               Excluir
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -113,12 +114,12 @@ export function Contas({
           </small>
           <b>{mostrar(f.valor)}</b>
           {!oculto && (
-            <button
+            <Button
               className="link"
               onClick={() => executar(() => alternarFixa(f))}
             >
               {f.ativa ? "Pausar" : "Retomar"}
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -139,12 +140,12 @@ export function Contas({
             {c.natureza} · {c.escopo}
           </small>
           <small>{c.ativa ? "Ativa" : "Inativa"}</small>
-          <button
+          <Button
             className="link"
             onClick={() => abrir({ tipo: "Editar categoria", id: c.id })}
           >
             Editar
-          </button>
+          </Button>
         </div>
       ))}
     </>
@@ -234,12 +235,12 @@ export function Reembolsos({
             {dataBr(vencimento(d, p))}
           </small>
           <b>{mostrar(p.valor)}</b>
-          <button
+          <Button
             className="contorno"
             onClick={() => abrir({ tipo: "Me pagou", id: p.id })}
           >
             Me pagou
-          </button>
+          </Button>
         </div>
       ))}
       {!lista.length && <p>Não há reembolsos pendentes para a seleção.</p>}
@@ -254,12 +255,12 @@ export function Cartao(props: Props) {
       <header className="secao">
         <h2>Faturas do mês</h2>
         <div className="acoes">
-          <button
+          <Button
             className="contorno"
             onClick={() => abrir({ tipo: "Novo cartão" })}
           >
             Novo cartão
-          </button>
+          </Button>
           {!!d.cartoes.length && (
             <Novo
               texto="Nova compra"
@@ -297,7 +298,7 @@ export function Cartao(props: Props) {
                 <span className="verde">
                   Paga em {dataBr(pagamento)}
                   {!oculto && (
-                    <button
+                    <Button
                       className="link"
                       onClick={() => {
                         if (confirm("Desfazer o pagamento desta fatura?"))
@@ -305,18 +306,18 @@ export function Cartao(props: Props) {
                       }}
                     >
                       Desfazer
-                    </button>
+                    </Button>
                   )}
                 </span>
               ) : (
                 !!itens.length && (
-                  <button
+                  <Button
                     className="contorno"
                     disabled={oculto}
                     onClick={() => abrir({ tipo: "Paguei a fatura", id: c.id })}
                   >
                     Paguei a fatura
-                  </button>
+                  </Button>
                 )
               )}
             </header>
@@ -332,7 +333,7 @@ export function Cartao(props: Props) {
                   {p.reembolsada_em && !oculto && (
                     <>
                       {" "}
-                      <button
+                      <Button
                         className="link"
                         onClick={() => {
                           if (confirm("Desfazer o reembolso desta parcela?"))
@@ -340,7 +341,7 @@ export function Cartao(props: Props) {
                         }}
                       >
                         Desfazer
-                      </button>
+                      </Button>
                     </>
                   )}
                 </small>
