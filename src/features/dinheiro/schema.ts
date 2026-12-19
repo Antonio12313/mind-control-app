@@ -145,6 +145,8 @@ export type Paciente = {
   responsavel_nome: string | null;
   responsavel_cpf: string | null;
   arquivado_em: string | null;
+  tipo: string;
+  convenio_nome: string | null;
 };
 export type Lancamento = z.output<typeof lancamento> & {
   id: number;
@@ -184,5 +186,6 @@ export const filtros = z.object({
   categoria: id.optional(),
   paciente: id.optional(),
   forma: z.enum(formas).optional(),
+  convenio: z.enum(["sim", "nao"]).optional(),
 });
 export type Filtros = z.output<typeof filtros>;

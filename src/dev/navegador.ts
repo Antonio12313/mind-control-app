@@ -2,6 +2,7 @@ import initSqlJs from "sql.js";
 import wasm from "sql.js/dist/sql-wasm.wasm?url";
 import inicial from "../../src-tauri/migrations/001_inicial.sql?raw";
 import configuracoes from "../../src-tauri/migrations/002_configuracoes.sql?raw";
+import convenios from "../../src-tauri/migrations/003_convenios.sql?raw";
 import { instalarBanco, type Parametro } from "@/shared/db";
 import { dia, local } from "@/shared/datas";
 
@@ -11,6 +12,7 @@ export async function prepararNavegador() {
   db.run("PRAGMA foreign_keys=ON;");
   db.run(inicial);
   db.run(configuracoes);
+  db.run(convenios);
 
   instalarBanco({
     async consultar<T>(sql: string, params: Parametro[] = []) {
@@ -98,7 +100,10 @@ export async function prepararNavegador() {
     22000,
   );
   db.run(
-    "UPDATE pacientes SET tipo='Convênio', convenio_nome='Saúde Mental', prazo_convenio_dias=30 WHERE id=?",
+    "INSERT INTO convenios(nome,valor_sessao,duracao_sessao,prazo_dias) VALUES('Bradesco Saúde',1300,30,30)",
+  );
+  db.run(
+    "UPDATE pacientes SET tipo='Convênio', convenio_id=(SELECT id FROM convenios WHERE nome='Bradesco Saúde'), convenio_nome='Bradesco Saúde', valor_sessao=NULL WHERE id=?",
     [clara],
   );
 
@@ -159,7 +164,7 @@ export async function prepararNavegador() {
     Math.max(0, base - 60),
     50,
     "Agendada",
-    22000,
+    2600,
   );
   void s3;
   void s4;

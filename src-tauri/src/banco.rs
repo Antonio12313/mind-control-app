@@ -15,6 +15,7 @@ const APP: i64 = 0x53454e43;
 const MIGRACOES: &[&str] = &[
     include_str!("../migrations/001_inicial.sql"),
     include_str!("../migrations/002_configuracoes.sql"),
+    include_str!("../migrations/003_convenios.sql"),
 ];
 const OPERACAO: &str =
     "Não foi possível salvar ou consultar os dados. Confira os campos e tente novamente.";

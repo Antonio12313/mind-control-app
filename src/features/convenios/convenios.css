@@ -1,0 +1,73 @@
+.convenios-lista {
+  border-top: 1px solid var(--borda);
+}
+.convenio-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.convenio-linha h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 560;
+}
+.convenio-detalhe {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+}
+.convenio-exemplo {
+  display: block;
+  margin-top: 3px;
+  color: var(--suave);
+  font-size: 13px;
+}
+.convenio-inativo {
+  padding: 2px 7px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--suave);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.convenios-previa {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--papel);
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.convenios-previa p {
+  margin: 0;
+}
+.convenios-previa strong {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.convenios-vazio {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.convenios-vazio p {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .convenio-linha {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

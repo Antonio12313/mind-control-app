@@ -37,6 +37,19 @@ export function filtrar(
 export async function salvarPaciente(dados: unknown, id?: number) {
   identificador.optional().parse(id);
   const p = entrada.parse(dados);
+  if (p.tipo === "Convênio") {
+    if (!p.convenio_id) throw new Aviso("Escolha um convênio.");
+    const convenio = await repo.convenio(p.convenio_id);
+    if (!convenio)
+      throw new Aviso(
+        "Convênio indisponível. Atualize a página e tente novamente.",
+      );
+    p.convenio_nome = convenio.nome;
+    p.valor_sessao = null;
+  } else {
+    p.convenio_id = null;
+    p.convenio_nome = null;
+  }
   if (p.cpf && (await repo.buscarCpf(p.cpf, id)).length)
     throw new Aviso(
       "Este CPF já está cadastrado. Confira também os arquivados.",

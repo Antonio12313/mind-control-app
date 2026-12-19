@@ -20,9 +20,13 @@ import {
   marcarErroCampo,
   marcarErroZod,
 } from "@/shared/ui/validacao";
-import { centavos } from "@/shared/format";
+import { centavos, reais } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
 import { formas, origens } from "@/features/dinheiro/schema";
+import {
+  calcularConvenio,
+  convenioDoPaciente,
+} from "@/features/convenios/service";
 
 import type { Sessao } from "./repository";
 import {
@@ -99,13 +103,21 @@ function Formulario({
   const [p, setP] = useState(s?.paciente ?? edicao.paciente ?? 0);
   const paciente = pacientes.find((v) => v.id === p);
   const [data, setData] = useState(s?.data ?? edicao.data);
+  const [duracao, setDuracao] = useState(String(s?.duracao ?? 50));
   const [valor, setValor] = useState<string>(
     valorInicial(s ? s.valor : paciente?.valor_sessao),
   );
-  const convenio = paciente?.tipo === "Convênio";
-  const [escolha, setEscolha] = useState(convenio ? "Pendente" : "");
+  const ehConvenio = paciente?.tipo === "Convênio";
+  const convenio = convenioDoPaciente(paciente);
+  const duracaoNumero = Number(duracao);
+  const duracaoValida = Number.isFinite(duracaoNumero) && duracaoNumero > 0;
+  const calculoConvenio =
+    convenio && duracaoValida
+      ? calcularConvenio(convenio, duracaoNumero)
+      : null;
+  const [escolha, setEscolha] = useState(ehConvenio ? "Pendente" : "");
   const [vencimento, setVencimento] = useState(
-    dia(data, convenio ? paciente.prazo_convenio_dias : 0),
+    dia(data, convenio?.prazo_dias ?? 0),
   );
   const [pagoEm, setPago] = useState(local());
   const [conta, setConta] = useState(contas[0]?.id ?? 0);
@@ -115,10 +127,15 @@ function Formulario({
   const formRef = useRef<HTMLFormElement>(null);
   const falta = acao === "Falta",
     finalizar = falta || acao === "Realizada";
+  function valorDoFormulario(duracaoMin: number, semCobranca = false) {
+    if (convenio)
+      return semCobranca ? null : calcularConvenio(convenio, duracaoMin).valor;
+    return valor.trim() ? centavos.parse(valor.replace(/^-/, "")) : null;
+  }
   function mudar(a: string) {
     trocar(a);
     avisar("");
-    setEscolha(a === "Realizada" && convenio ? "Pendente" : "");
+    setEscolha(a === "Realizada" && ehConvenio ? "Pendente" : "");
   }
   async function prepararFinalizacao(alvo: "Realizada" | "Falta") {
     if (salvando || !s || !formRef.current) return;
@@ -129,7 +146,7 @@ function Formulario({
     aguarde(true);
     avisar("");
     try {
-      const n = valor.trim() ? centavos.parse(valor.replace(/^-/, "")) : null;
+      const n = valorDoFormulario(Number(form.get("duracao")));
       await editar(
         s.id,
         {
@@ -144,10 +161,8 @@ function Formulario({
       );
       definirSujo(false);
       trocar(alvo);
-      setEscolha(alvo === "Realizada" && convenio ? "Pendente" : "");
-      setVencimento(
-        dia(data, convenio ? (paciente?.prazo_convenio_dias ?? 0) : 0),
-      );
+      setEscolha(alvo === "Realizada" && ehConvenio ? "Pendente" : "");
+      setVencimento(dia(data, convenio?.prazo_dias ?? 0));
     } catch (e) {
       if (marcarErroZod(elemento, e)) {
         avisar("");
@@ -189,25 +204,31 @@ function Formulario({
     if (salvando) return;
     aguarde(true);
     try {
-      const n = valor.trim() ? centavos.parse(valor.replace(/^-/, "")) : null;
+      const duracaoMin =
+        finalizar && s ? s.duracao : Number(form.get("duracao"));
+      const n = valorDoFormulario(
+        duracaoMin,
+        finalizar && escolha === "Isenta",
+      );
       if (finalizar && s) {
-        if (!escolha) throw Error("Escolha uma opção de cobrança.");
-        await concluir(
-          s.id,
-          n,
-          escolha === "Pago"
+        if (!ehConvenio && !escolha)
+          throw Error("Escolha uma opção de cobrança.");
+        const recebimento = ehConvenio
+          ? falta && escolha === "Isenta"
+            ? null
+            : { status: "Pendente" as const, data: null }
+          : escolha === "Pago"
             ? {
-                status: "Pago",
+                status: "Pago" as const,
                 data: pagoEm,
                 forma: formas.find((f) => f === form.get("forma"))!,
                 conta,
                 origem: origens.find((o) => o === form.get("origem"))!,
               }
             : escolha === "Pendente"
-              ? { status: "Pendente", data: vencimento }
-              : null,
-          falta,
-        );
+              ? { status: "Pendente" as const, data: vencimento }
+              : null;
+        await concluir(s.id, n, recebimento, falta);
         if (!falta) {
           definirSujo(false);
           mudar("Salvo");
@@ -296,13 +317,26 @@ function Formulario({
           : "Nova sessão";
   const campoValor =
     escolha !== "Isenta" ? (
-      <CampoMoeda
-        nome="valor"
-        rotulo="Valor da sessão (R$)"
-        valor={valor}
-        onChange={setValor}
-        required={finalizar}
-      />
+      convenio ? (
+        <div className="agenda-convenio">
+          <span className="agenda-convenio-nome">{convenio.nome}</span>
+          <small>
+            {calculoConvenio
+              ? `${duracaoNumero} min = ${calculoConvenio.sessoes} ${
+                  calculoConvenio.sessoes === 1 ? "sessão" : "sessões"
+                } × ${reais(convenio.valor_sessao)} = ${reais(calculoConvenio.valor)}`
+              : "Informe a duração para calcular o valor pelo convênio."}
+          </small>
+        </div>
+      ) : (
+        <CampoMoeda
+          nome="valor"
+          rotulo="Valor da sessão (R$)"
+          valor={valor}
+          onChange={setValor}
+          required={finalizar}
+        />
+      )
     ) : null;
   return (
     <Painel className="painel-agenda" titulo={titulo} fechar={fecharPainel}>
@@ -324,7 +358,12 @@ function Formulario({
             <div className="agenda-larga agenda-resumo">
               <h2 className="serif">{paciente?.nome ?? s.nome}</h2>
               <p>
-                {dataBr(data)} · {convenio ? "Convênio" : "Particular"}
+                {dataBr(data)} ·{" "}
+                {convenio
+                  ? convenio.nome
+                  : ehConvenio
+                    ? "Convênio"
+                    : "Particular"}
               </p>
             </div>
           ) : (
@@ -337,11 +376,11 @@ function Formulario({
                   aoMudar={(v) => {
                     const id = Number(v);
                     setP(id);
-                    setValor(
-                      valorInicial(
-                        pacientes.find((q) => q.id === id)?.valor_sessao,
-                      ),
-                    );
+                    const escolhido = pacientes.find((q) => q.id === id);
+                    setValor(valorInicial(escolhido?.valor_sessao));
+                    const dadosConvenio = convenioDoPaciente(escolhido);
+                    if (dadosConvenio)
+                      setVencimento(dia(data, dadosConvenio.prazo_dias ?? 0));
                   }}
                   placeholder="Escolher paciente"
                   opcoes={[
@@ -373,7 +412,8 @@ function Formulario({
                     type="number"
                     min={5}
                     max={480}
-                    defaultValue={s?.duracao ?? 50}
+                    value={duracao}
+                    onChange={(e) => setDuracao(e.target.value)}
                   />
                 </label>
               </div>
@@ -416,34 +456,49 @@ function Formulario({
               {campoValor && (
                 <div className="agenda-linha agenda-larga">{campoValor}</div>
               )}
-              <fieldset className="agenda-pagamento agenda-larga">
-                <legend>{falta ? "Cobrar a falta?" : "Pagamento"}</legend>
-                {convenio && (
-                  <p className="agenda-nota">
-                    Convênio: sugestão de <strong>Ficou a receber</strong> com
-                    vencimento em {dataBr(vencimento)}.
-                  </p>
-                )}
-                <div className="agenda-radios">
-                  {[
-                    ["Pago", "Recebi agora"],
-                    ["Pendente", "Ficou a receber"],
-                    ...(falta ? [["Isenta", "Não cobrar"]] : []),
-                  ].map(([v, label]) => (
-                    <label key={v}>
-                      <input
-                        type="radio"
-                        name="escolha"
-                        required
-                        checked={escolha === v}
-                        onChange={() => setEscolha(v)}
-                      />{" "}
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {escolha === "Pendente" && (
+              {ehConvenio && !falta ? (
+                <p className="agenda-nota agenda-larga">
+                  {convenio?.nome ?? "Convênio"}: o valor ficará em{" "}
+                  <strong>Ficou a receber</strong> no financeiro, sem data de
+                  vencimento.
+                </p>
+              ) : (
+                <fieldset className="agenda-pagamento agenda-larga">
+                  <legend>{falta ? "Cobrar a falta?" : "Pagamento"}</legend>
+                  {ehConvenio && (
+                    <p className="agenda-nota">
+                      {convenio?.nome ?? "Convênio"}: o valor ficará em{" "}
+                      <strong>Ficou a receber</strong> no financeiro, sem data
+                      de vencimento.
+                    </p>
+                  )}
+                  <div className="agenda-radios">
+                    {(ehConvenio
+                      ? [
+                          ["Pendente", "Ficou a receber"],
+                          ...(falta ? [["Isenta", "Não cobrar"]] : []),
+                        ]
+                      : [
+                          ["Pago", "Recebi agora"],
+                          ["Pendente", "Ficou a receber"],
+                          ...(falta ? [["Isenta", "Não cobrar"]] : []),
+                        ]
+                    ).map(([v, label]) => (
+                      <label key={v}>
+                        <input
+                          type="radio"
+                          name="escolha"
+                          required
+                          checked={escolha === v}
+                          onChange={() => setEscolha(v)}
+                        />{" "}
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {!ehConvenio && escolha === "Pendente" && (
                 <label>
                   Vencimento
                   <CampoData
@@ -453,7 +508,7 @@ function Formulario({
                   />
                 </label>
               )}
-              {escolha === "Pago" && (
+              {!ehConvenio && escolha === "Pago" && (
                 <>
                   <label>
                     Forma

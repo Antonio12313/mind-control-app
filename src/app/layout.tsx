@@ -3,6 +3,7 @@ import {
   CalendarDays,
   CalendarCheck,
   Users,
+  ShieldCheck,
   Wallet,
   Search,
   Settings,
@@ -20,6 +21,7 @@ const itens = [
   ["Hoje", CalendarCheck],
   ["Agenda", CalendarDays],
   ["Pacientes", Users],
+  ["Convênios", ShieldCheck],
   ["Dinheiro", Wallet],
 ] as const;
 export function Layout({

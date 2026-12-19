@@ -228,3 +228,37 @@ it("move compra no fechamento para o mês seguinte e importa só parcelas restan
     valor: 12000,
   });
 });
+
+it("identifica e filtra lançamentos de convênio", async () => {
+  await executarTransacao([
+    {
+      sql: "INSERT INTO convenios(id,nome,valor_sessao,duracao_sessao) VALUES(1,'Bradesco',1300,30)",
+      params: [],
+    },
+    {
+      sql: "UPDATE pacientes SET tipo='Convênio', convenio_id=1, convenio_nome='Bradesco' WHERE id=1",
+      params: [],
+    },
+  ]);
+  d = await carregar(periodo);
+  await salvar(
+    { tipo: "Novo lançamento" },
+    { ...receita, paciente: 1, vencimento: "" },
+  );
+  await salvar(
+    { tipo: "Novo lançamento" },
+    { ...receita, paciente: 2, vencimento: "" },
+  );
+  const r = resumo(d, periodo, "Consultório", data);
+  expect(r.abertasConvenio).toHaveLength(1);
+  expect(r.abertasConvenio[0]).toMatchObject({
+    paciente: 1,
+    vencimento: null,
+  });
+  expect(
+    filtrar(d.lancamentos, { convenio: "sim" }, d.pacientes),
+  ).toMatchObject([{ paciente: 1 }]);
+  expect(
+    filtrar(d.lancamentos, { convenio: "nao" }, d.pacientes),
+  ).toMatchObject([{ paciente: 2 }]);
+});

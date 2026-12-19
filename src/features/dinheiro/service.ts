@@ -15,13 +15,29 @@ export async function carregar(periodo: string) {
   await repo.gerarFixas(s.periodo.parse(periodo));
   return repo.ler();
 }
-export function filtrar(lista: Lancamento[], filtros: Filtros) {
+export function filtrar(
+  lista: Lancamento[],
+  filtros: Filtros,
+  pacientes: Dados["pacientes"] = [],
+) {
   const f = s.filtros.parse(filtros);
-  return lista.filter((l) =>
-    (Object.keys(f) as (keyof Filtros)[]).every(
-      (k) => f[k] === undefined || f[k] === l[k],
-    ),
+  const convenio = new Set(
+    pacientes.filter((p) => p.tipo === "Convênio").map((p) => p.id),
   );
+  const campos = [
+    "natureza",
+    "status",
+    "categoria",
+    "paciente",
+    "forma",
+  ] as const;
+  return lista.filter((l) => {
+    if (f.convenio !== undefined) {
+      const ehConvenio = l.paciente !== null && convenio.has(l.paciente);
+      if (ehConvenio !== (f.convenio === "sim")) return false;
+    }
+    return campos.every((k) => f[k] === undefined || f[k] === l[k]);
+  });
 }
 export const soma = <T extends { valor: number }>(valores: T[]) =>
   valores.reduce((s, v) => s + v.valor, 0);
@@ -51,6 +67,12 @@ export function resumo(
     .filter((l) => l.status === "Pendente" && l.natureza === "Receita")
     .sort((a, b) => (a.vencimento ?? "z").localeCompare(b.vencimento ?? "z"));
   const vencidas = abertas.filter((l) => l.vencimento && l.vencimento < hoje);
+  const idsPacientesConvenio = new Set(
+    d.pacientes.filter((p) => p.tipo === "Convênio").map((p) => p.id),
+  );
+  const abertasConvenio = abertas.filter(
+    (l) => l.paciente !== null && idsPacientesConvenio.has(l.paciente),
+  );
   const cartao = d.parcelas.filter(
     (p) => !p.pessoa && ids.has(p.categoria) && noMes(p.paga_em, periodo),
   );
@@ -79,6 +101,7 @@ export function resumo(
     cnpj,
     abertas,
     vencidas,
+    abertasConvenio,
     documentos,
     lista,
     cartao,

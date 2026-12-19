@@ -9,6 +9,7 @@ import {
 } from "./service";
 import { idade } from "@/shared/datas";
 import { salvarAnamnese } from "../prontuario/service";
+import { listarConvenios, salvarConvenio } from "../convenios/service";
 bancoTeste();
 
 it("normaliza antes de comparar CPF e permite manter o próprio número", async () => {
@@ -20,7 +21,6 @@ it("normaliza antes de comparar CPF e permite manter o próprio número", async 
   expect((await pacientes())[0]).toMatchObject({
     cpf: "52998224725",
     valor_sessao: 20020,
-    prazo_convenio_dias: 90,
   });
   await expect(
     salvarPaciente({ nome: "Outro", cpf: "52998224725" }),
@@ -58,4 +58,36 @@ it("exige nome, dados válidos e nome do convênio", async () => {
     await expect(salvarPaciente({ nome: "Ana", ...dados })).rejects.toThrow();
   expect(idade("1999-08-01", "2026-07-31")).toBe("26 anos");
   expect(idade("1999-08-01", "2026-08-01")).toBe("27 anos");
+});
+
+it("vincula o paciente ao convênio cadastrado e usa os dados do convênio", async () => {
+  await salvarConvenio({
+    nome: "Bradesco Saúde",
+    valor_sessao: "13,00",
+    duracao_sessao: 30,
+    prazo_dias: 30,
+  });
+  const [convenio] = await listarConvenios();
+  await salvarPaciente({
+    nome: "Clara",
+    tipo: "Convênio",
+    convenio_id: String(convenio.id),
+    valor_sessao: "999,00",
+  });
+  const p = (await pacientes())[0];
+  expect(p).toMatchObject({
+    tipo: "Convênio",
+    convenio_id: convenio.id,
+    convenio_nome: "Bradesco Saúde",
+    valor_sessao: null,
+  });
+  await expect(
+    salvarPaciente({ nome: "Outro", tipo: "Convênio", convenio_id: 999 }),
+  ).rejects.toThrow("indisponível");
+  await salvarPaciente({ nome: "Clara", tipo: "Particular" }, p.id);
+  expect((await pacientes())[0]).toMatchObject({
+    tipo: "Particular",
+    convenio_id: null,
+    convenio_nome: null,
+  });
 });

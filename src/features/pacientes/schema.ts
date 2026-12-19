@@ -26,6 +26,11 @@ export const cpf = opcional(20)
   .transform((v) => (v === null ? null : v.replace(/[.\s-]/g, "")))
   .refine((v) => v === null || valido(v), "Confira os 11 dígitos do CPF.");
 
+const convenioId = z.preprocess(
+  (v) => (v === "" || v == null ? null : Number(v)),
+  z.number().int().positive().nullable(),
+);
+
 const cadastro = z.object({
   nome: z.string().trim().min(1, "Informe o nome.").max(255),
   nome_social: opcional(),
@@ -45,8 +50,8 @@ const cadastro = z.object({
   endereco: opcional(),
   observacoes: opcional(2000),
   tipo: z.enum(["Particular", "Convênio"]).default("Particular"),
+  convenio_id: convenioId,
   convenio_nome: opcional(),
-  prazo_convenio_dias: z.coerce.number().int().nonnegative().default(90),
   valor_sessao: z
     .number()
     .int()
@@ -64,10 +69,10 @@ export const entrada = cadastro
       .optional()
       .pipe(cadastro.shape.valor_sessao),
   })
-  .refine(
-    (p) => p.tipo === "Particular" || p.convenio_nome,
-    "Informe o nome do convênio.",
-  );
+  .refine((p) => p.tipo === "Particular" || p.convenio_id !== null, {
+    message: "Escolha um convênio.",
+    path: ["convenio_id"],
+  });
 export const paciente = cadastro.extend({
   id: identificador,
   arquivado_em: z.string().nullable(),

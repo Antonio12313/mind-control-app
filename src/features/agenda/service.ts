@@ -2,6 +2,10 @@ import { z } from "zod";
 import { dia, dataBr } from "@/shared/datas";
 import * as repo from "./repository";
 import { formas, origens } from "@/features/dinheiro/schema";
+import {
+  calcularConvenio,
+  convenioDoPaciente,
+} from "@/features/convenios/service";
 import type { Sessao } from "./repository";
 const id = z.int().positive();
 const entrada = z.object({
@@ -20,7 +24,7 @@ const pagamento = z.discriminatedUnion("status", [
     forma: z.enum(formas),
     origem: z.enum(origens),
   }),
-  z.object({ status: z.literal("Pendente"), data: z.iso.date() }),
+  z.object({ status: z.literal("Pendente"), data: z.iso.date().nullable() }),
 ]);
 type Entrada = z.infer<typeof entrada>;
 type Pagamento = z.infer<typeof pagamento>;
@@ -92,10 +96,14 @@ export async function agendar(campos: Entrada, frequencia = 0) {
   const passo = z
     .union([z.literal(0), z.literal(7), z.literal(14)])
     .parse(frequencia);
+  const convenio = convenioDoPaciente(p);
+  const valor = convenio
+    ? calcularConvenio(convenio, dados.duracao).valor
+    : (dados.valor ?? p.valor_sessao);
   const lote = Array.from({ length: passo ? 84 / passo : 1 }, (_, i) => ({
     ...dados,
     data: dia(dados.data, i * passo),
-    valor: dados.valor ?? p.valor_sessao,
+    valor,
   }));
   await validar(lote);
   const comandos = [];
@@ -136,6 +144,8 @@ export async function editar(
 ) {
   const s = await obter(chave),
     dados = entrada.parse(campos);
+  const convenio = convenioDoPaciente(await repo.paciente(dados.paciente));
+  if (convenio) dados.valor = calcularConvenio(convenio, dados.duracao).valor;
   const alvos = [s, ...(s.serie && seguintes ? await repo.proximas(s) : [])];
   const lote = alvos.map((item) => {
     const intervalo = Math.round(
@@ -215,19 +225,30 @@ export async function concluir(
   if (s.status !== "Agendada")
     throw Error("Apenas sessões agendadas podem ser concluídas.");
   await validar([s], [s.id]);
-  const dados = entrada.parse({ ...s, valor });
+  const convenio = convenioDoPaciente(await repo.paciente(s.paciente));
+  const recebimentoFinal = convenio
+    ? falta && !recebimento
+      ? null
+      : { status: "Pendente" as const, data: null }
+    : recebimento;
+  const valorFinal = convenio
+    ? falta && !recebimentoFinal
+      ? null
+      : calcularConvenio(convenio, s.duracao).valor
+    : valor;
+  const dados = entrada.parse({ ...s, valor: valorFinal });
   const comandos = [
     sql(
       "UPDATE sessoes SET status=?, valor=?," + carimbo + " WHERE id=?",
       falta ? "Falta" : "Realizada",
-      valor,
+      valorFinal,
       s.id,
     ),
   ];
-  if (recebimento || !falta) {
-    cobrar(valor);
-    if (!recebimento) throw Error("Escolha como receber.");
-    const p = pagamento.parse(recebimento);
+  if (recebimentoFinal || !falta) {
+    cobrar(valorFinal);
+    if (!recebimentoFinal) throw Error("Escolha como receber.");
+    const p = pagamento.parse(recebimentoFinal);
     const pago = p.status === "Pago" ? p : null;
     comandos.push(
       sql(
@@ -235,7 +256,7 @@ export async function concluir(
         s.paciente,
         chave,
         descricao(dados),
-        valor,
+        valorFinal,
         s.data,
         p.status,
         pago?.conta ?? null,

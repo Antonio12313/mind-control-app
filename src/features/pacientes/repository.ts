@@ -25,6 +25,12 @@ export function buscarCpf(cpf: string, id?: number) {
     id ?? 0,
   ]);
 }
+export function convenio(id: number) {
+  return consultar<{ id: number; nome: string }>(
+    "SELECT id,nome FROM convenios WHERE id=?",
+    [id],
+  ).then((linhas) => linhas[0]);
+}
 export function gravar(dados: z.output<typeof entrada>, id?: number) {
   const campos = Object.keys(dados),
     valores = Object.values(dados);

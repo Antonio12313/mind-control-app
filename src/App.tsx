@@ -6,10 +6,18 @@ import { Pacientes } from "@/features/pacientes/Pacientes";
 import { BuscaPaciente } from "@/features/pacientes/Busca";
 import { Dinheiro } from "@/features/dinheiro/Dinheiro";
 import { Ajustes } from "@/features/ajustes/Ajustes";
+import { Convenios } from "@/features/convenios/Convenios";
 import { Editor, type Edicao } from "@/features/agenda/Editor";
 import { local } from "@/shared/datas";
 
-const paginas = ["Hoje", "Agenda", "Pacientes", "Dinheiro", "Ajustes"] as const;
+const paginas = [
+  "Hoje",
+  "Agenda",
+  "Pacientes",
+  "Convênios",
+  "Dinheiro",
+  "Ajustes",
+] as const;
 type Pagina = (typeof paginas)[number];
 type DinheiroEntrada = {
   paciente?: number;
@@ -145,6 +153,8 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
             agendar={(id) => abrirAgenda({ paciente: id, data: local() })}
           />
         )
+      ) : pagina === "Convênios" ? (
+        <Convenios oculto={oculto} mostrar={() => alternarOculto(false)} />
       ) : pagina === "Dinheiro" ? (
         <Dinheiro
           key={dinheiro.paciente ?? "todos"}

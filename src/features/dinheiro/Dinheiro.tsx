@@ -41,7 +41,7 @@ import {
 type Entrada = {
   oculto: boolean;
   paciente?: number;
-  filtro?: "atrasados" | "documentos";
+  filtro?: "atrasados" | "documentos" | "convenios";
   voltar?: () => void;
 };
 function Resumo({
@@ -58,7 +58,12 @@ function Resumo({
   const [somente, mudar] = useState(filtro);
   const [selecionados, selecionar] = useState<number[]>([]);
   const r = resumo(d, periodo, escopo, hoje);
-  const itens = somente === "atrasados" ? r.vencidas : r.abertas;
+  const itens =
+    somente === "atrasados"
+      ? r.vencidas
+      : somente === "convenios"
+        ? r.abertasConvenio
+        : r.abertas;
   const lote = itens.filter((l) => selecionados.includes(l.id));
   const metricas = [
     ["Entrou", r.entrou, ArrowDownLeft],
@@ -100,6 +105,12 @@ function Resumo({
               "atrasados",
               r.vencidas.length,
               soma(r.vencidas),
+            ],
+            [
+              "Convênios a receber",
+              "convenios",
+              r.abertasConvenio.length,
+              soma(r.abertasConvenio),
             ],
             [
               "Recibos e notas",
@@ -171,7 +182,9 @@ function Resumo({
         <>
           {!itens.length && (
             <p className="mt-4">
-              Nenhum recebimento pendente para esta seleção.
+              {somente === "convenios"
+                ? "Nenhum valor de convênio a receber."
+                : "Nenhum recebimento pendente para esta seleção."}
             </p>
           )}
           {!!lote.length && (
@@ -187,49 +200,66 @@ function Resumo({
               </Button>
             </header>
           )}
-          {itens.map((l) => (
-            <div key={l.id} className="cobranca">
-              <label className="cobranca-check">
-                <input
-                  type="checkbox"
-                  checked={selecionados.includes(l.id)}
-                  disabled={!!lote.length && lote[0].paciente !== l.paciente}
-                  onChange={(e) =>
-                    selecionar(
-                      e.target.checked
-                        ? [...selecionados, l.id]
-                        : selecionados.filter((i) => i !== l.id),
-                    )
-                  }
-                />
-                <span className="min-w-0">
-                  <span className="serif block">{nome(l)}</span>
-                  <small className="block">
-                    Competência {dataBr(l.competencia)}
+          {itens.map((l) => {
+            const paciente = l.paciente
+              ? d.pacientes.find((p) => p.id === l.paciente)
+              : undefined;
+            const ehConvenio = paciente?.tipo === "Convênio";
+            return (
+              <div key={l.id} className="cobranca">
+                <label className="cobranca-check">
+                  <input
+                    type="checkbox"
+                    checked={selecionados.includes(l.id)}
+                    disabled={!!lote.length && lote[0].paciente !== l.paciente}
+                    onChange={(e) =>
+                      selecionar(
+                        e.target.checked
+                          ? [...selecionados, l.id]
+                          : selecionados.filter((i) => i !== l.id),
+                      )
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="serif block">{nome(l)}</span>
+                      {ehConvenio && (
+                        <span className="etiqueta-convenio">
+                          {oculto
+                            ? "Convênio"
+                            : (paciente?.convenio_nome ?? "Convênio")}
+                        </span>
+                      )}
+                    </span>
+                    <small className="block">
+                      Competência {dataBr(l.competencia)}
+                    </small>
+                  </span>
+                </label>
+                {l.vencimento && l.vencimento < hoje ? (
+                  <small className="alerta">
+                    <CircleAlert />
+                    Atrasado · {dataBr(l.vencimento)}
                   </small>
-                </span>
-              </label>
-              {l.vencimento && l.vencimento < hoje ? (
-                <small className="alerta">
-                  <CircleAlert />
-                  Atrasado · {dataBr(l.vencimento)}
-                </small>
-              ) : (
-                <small>
-                  {l.vencimento
-                    ? "Vence em " + dataBr(l.vencimento)
-                    : "Sem vencimento"}
-                </small>
-              )}
-              <b>{mostrar(l.valor)}</b>
-              <Button
-                className="contorno"
-                onClick={() => abrir({ tipo: "Recebi", ids: [l.id] })}
-              >
-                Recebi
-              </Button>
-            </div>
-          ))}
+                ) : (
+                  <small>
+                    {l.vencimento
+                      ? "Vence em " + dataBr(l.vencimento)
+                      : ehConvenio
+                        ? "Sem data prevista"
+                        : "Sem vencimento"}
+                  </small>
+                )}
+                <b>{mostrar(l.valor)}</b>
+                <Button
+                  className="contorno"
+                  onClick={() => abrir({ tipo: "Recebi", ids: [l.id] })}
+                >
+                  Recebi
+                </Button>
+              </div>
+            );
+          })}
         </>
       )}
     </>
@@ -248,7 +278,11 @@ function Lancamentos({
   filtros,
   definir,
 }: Props & { filtros: Filtros; definir: (f: Filtros) => void }) {
-  const lista = filtrar(resumo(d, periodo, escopo, hoje).lista, filtros);
+  const lista = filtrar(
+    resumo(d, periodo, escopo, hoje).lista,
+    filtros,
+    d.pacientes,
+  );
   function filtro(
     k: keyof Filtros,
     rotulo: string,
@@ -278,7 +312,7 @@ function Lancamentos({
   }
   return (
     <>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {filtro("natureza", "Natureza", ["Receita", "Despesa"])}
         {filtro(
           "categoria",
@@ -291,6 +325,24 @@ function Lancamentos({
         {filtro("forma", "Forma", formas)}
         {filtro("status", "Situação", ["Pago", "Pendente", "Cancelado"])}
         {filtro("paciente", "Paciente", d.pacientes)}
+        <label>
+          Origem
+          <Select
+            rotuloAcessivel="Origem"
+            valor={filtros.convenio ?? ""}
+            aoMudar={(v) =>
+              definir({
+                ...filtros,
+                convenio: v ? (v as "sim" | "nao") : undefined,
+              })
+            }
+            opcoes={[
+              { valor: "", rotulo: "Tudo" },
+              { valor: "sim", rotulo: "Convênio" },
+              { valor: "nao", rotulo: "Particular" },
+            ]}
+          />
+        </label>
       </div>
       <small>
         Com competência, vencimento ou pagamento no mês selecionado.
@@ -300,61 +352,80 @@ function Lancamentos({
           Nenhum lançamento. Confira os filtros ou crie um lançamento.
         </p>
       )}
-      {lista.map((l) => (
-        <div key={l.id} className="cobranca">
-          <div>
-            <b>{oculto ? "••••" : l.descricao}</b>
-            <small className="block">
-              {[
-                !oculto
-                  ? d.pacientes.find((p) => p.id === l.paciente)?.nome
-                  : "",
-                oculto
-                  ? "••••"
-                  : (d.categorias.find((c) => c.id === l.categoria)?.nome ??
-                    ""),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
-          </div>
-          <div>
-            {l.status}
-            <small className="block">
-              Vencimento {l.vencimento ? dataBr(l.vencimento) : "—"}
-            </small>
-          </div>
-          <b>
-            {l.natureza === "Despesa" ? "− " : "+ "}
-            {mostrar(l.valor)}
-          </b>
-          <div className="acoes">
-            {!(l.sessao && l.status === "Cancelado") && (
-              <Button
-                className="link"
-                onClick={() => abrir({ tipo: "Editar lançamento", id: l.id })}
-              >
-                Editar
-              </Button>
-            )}
-            {!oculto && !l.sessao && !l.recorrencia && (
-              <Button
-                className="link"
-                onClick={async () => {
-                  if (
-                    await confirmar(
-                      "Excluir este lançamento? Essa ação não pode ser desfeita.",
+      {lista.map((l) => {
+        const paciente = l.paciente
+          ? d.pacientes.find((p) => p.id === l.paciente)
+          : undefined;
+        const ehConvenio = paciente?.tipo === "Convênio";
+        return (
+          <div key={l.id} className="cobranca">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <b>{oculto ? "••••" : l.descricao}</b>
+                {ehConvenio && (
+                  <span className="etiqueta-convenio">
+                    {oculto
+                      ? "Convênio"
+                      : (paciente?.convenio_nome ?? "Convênio")}
+                  </span>
+                )}
+              </div>
+              <small className="block">
+                {[
+                  !oculto
+                    ? d.pacientes.find((p) => p.id === l.paciente)?.nome
+                    : "",
+                  oculto
+                    ? "••••"
+                    : (d.categorias.find((c) => c.id === l.categoria)?.nome ??
+                      ""),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </div>
+            <div>
+              {l.status}
+              <small className="block">
+                {l.vencimento
+                  ? `Vencimento ${dataBr(l.vencimento)}`
+                  : l.status === "Pendente" && ehConvenio
+                    ? "Sem data prevista"
+                    : "Vencimento —"}
+              </small>
+            </div>
+            <b>
+              {l.natureza === "Despesa" ? "− " : "+ "}
+              {mostrar(l.valor)}
+            </b>
+            <div className="acoes">
+              {!(l.sessao && l.status === "Cancelado") && (
+                <Button
+                  className="link"
+                  onClick={() => abrir({ tipo: "Editar lançamento", id: l.id })}
+                >
+                  Editar
+                </Button>
+              )}
+              {!oculto && !l.sessao && !l.recorrencia && (
+                <Button
+                  className="link"
+                  onClick={async () => {
+                    if (
+                      await confirmar(
+                        "Excluir este lançamento? Essa ação não pode ser desfeita.",
+                      )
                     )
-                  )
-                    executar(() => excluir(l));
-                }}
-              >
-                Excluir
-              </Button>
-            )}
+                      executar(() => excluir(l));
+                  }}
+                >
+                  Excluir
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }

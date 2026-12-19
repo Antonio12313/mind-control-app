@@ -105,7 +105,10 @@ export function Pacientes({
             <span className="flex-1 min-w-0 truncate">
               <span className="serif text-xl">{nomeDe(p)}</span>
               <small className="block">
-                {p.tipo} · {p.telefone || p.email || "Sem contato"}
+                {p.tipo === "Convênio" && p.convenio_nome
+                  ? `Convênio · ${p.convenio_nome}`
+                  : p.tipo}{" "}
+                · {p.telefone || p.email || "Sem contato"}
               </small>
             </span>
             <span className="w-44">

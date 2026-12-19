@@ -1,5 +1,5 @@
 import { Button } from "@/shared/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
 import { Select } from "@/shared/ui/select";
@@ -19,6 +19,8 @@ import {
   marcarErroZod,
 } from "@/shared/ui/validacao";
 import { reais } from "@/shared/format";
+import { listarConvenios } from "../convenios/service";
+import type { Convenio } from "../convenios/schema";
 import { arquivar, excluirPaciente, salvarPaciente } from "./service";
 import { Erro, useAcao } from "./interface";
 import { Aviso, type Paciente } from "./schema";
@@ -32,8 +34,7 @@ const campos = {
   email: "E-mail",
   endereco: "Endereço",
   tipo: "Tipo",
-  convenio_nome: "Nome do convênio",
-  prazo_convenio_dias: "Prazo em dias",
+  convenio_nome: "Convênio",
   valor_sessao: "Valor da sessão",
   responsavel_nome: "Nome do responsável",
   responsavel_cpf: "CPF do responsável",
@@ -50,21 +51,39 @@ export function EditorPaciente({
 }) {
   const [tipo, alterar] = useState(p?.tipo ?? "Particular"),
     [data, definir] = useState(p?.nascimento ?? ""),
+    [convenioId, definirConvenio] = useState(
+      p?.convenio_id ? String(p.convenio_id) : "",
+    ),
+    [convenios, definirConvenios] = useState<Convenio[] | null>(null),
     [sujo, definirSujo] = useState(false);
   const { erro, ocupado, executar } = useAcao();
+  useEffect(() => {
+    let ativo = true;
+    listarConvenios().then(
+      (lista) => {
+        if (ativo) definirConvenios(lista);
+      },
+      () => {
+        if (ativo) definirConvenios([]);
+      },
+    );
+    return () => {
+      ativo = false;
+    };
+  }, []);
+  const conveniosDisponiveis = (convenios ?? []).filter(
+    (c) => c.ativo === 1 || String(c.id) === convenioId,
+  );
+  const convenioSelecionado = convenios?.find(
+    (c) => String(c.id) === convenioId,
+  );
   async function fecharCadastro() {
     if (sujo && !(await confirmar("Descartar as alterações deste cadastro?")))
       return;
     fechar();
   }
   const texto = (
-    chave:
-      | "nome"
-      | "nome_social"
-      | "email"
-      | "endereco"
-      | "convenio_nome"
-      | "responsavel_nome",
+    chave: "nome" | "nome_social" | "email" | "endereco" | "responsavel_nome",
     extra?: { required?: boolean; autoFocus?: boolean },
   ) => (
     <label>
@@ -147,29 +166,52 @@ export function EditorPaciente({
               rotuloAcessivel="Tipo"
             />
           </label>
-          <CampoMoeda
-            nome="valor_sessao"
-            rotulo="Valor da sessão (R$)"
-            inicial={p?.valor_sessao}
-            required={false}
-          />
-        </div>
-        {tipo === "Convênio" && (
-          <div className="grid grid-cols-2 gap-3">
-            {texto("convenio_nome", { required: true })}
+          {tipo === "Convênio" ? (
             <label>
-              Prazo em dias
-              <Input
-                name="prazo_convenio_dias"
-                type="number"
-                min={0}
-                max={3650}
-                required
-                defaultValue={p?.prazo_convenio_dias ?? 90}
+              Convênio
+              <Select
+                nome="convenio_id"
+                rotuloAcessivel="Convênio"
+                obrigatorio
+                valor={convenioId}
+                aoMudar={(v) => {
+                  definirConvenio(v);
+                  definirSujo(true);
+                }}
+                placeholder="Escolha o convênio"
+                opcoes={[
+                  { valor: "", rotulo: "Escolha o convênio" },
+                  ...conveniosDisponiveis.map((c) => ({
+                    valor: String(c.id),
+                    rotulo: c.ativo ? c.nome : `${c.nome} (inativo)`,
+                  })),
+                ]}
               />
             </label>
-          </div>
-        )}
+          ) : (
+            <CampoMoeda
+              nome="valor_sessao"
+              rotulo="Valor da sessão (R$)"
+              inicial={p?.valor_sessao}
+              required={false}
+            />
+          )}
+        </div>
+        {tipo === "Convênio" &&
+          (convenios && !conveniosDisponiveis.length ? (
+            <p role="alert" className="alerta">
+              Nenhum convênio cadastrado. Feche esta janela e cadastre em
+              Convênios.
+            </p>
+          ) : convenioSelecionado ? (
+            <p className="convenio-resumo">
+              {reais(convenioSelecionado.valor_sessao)} por sessão de{" "}
+              {convenioSelecionado.duracao_sessao} min ·{" "}
+              {convenioSelecionado.prazo_dias == null
+                ? "sem prazo definido"
+                : `prazo de ${convenioSelecionado.prazo_dias} dias`}
+            </p>
+          ) : null)}
         <details open={!!(p?.responsavel_nome || p?.responsavel_cpf)}>
           <summary>Responsável pelo pagamento</summary>
           {texto("responsavel_nome")}
@@ -213,7 +255,6 @@ export function Cadastro({
     cpf: p.cpf ? formatarCpf(p.cpf) : null,
     telefone: p.telefone ? formatarTelefone(p.telefone) : null,
     responsavel_cpf: p.responsavel_cpf ? formatarCpf(p.responsavel_cpf) : null,
-    prazo_convenio_dias: p.tipo === "Convênio" ? p.prazo_convenio_dias : null,
     valor_sessao: p.valor_sessao === null ? null : reais(p.valor_sessao),
   };
   return (

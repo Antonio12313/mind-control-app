@@ -4,7 +4,11 @@ export type Paciente = {
   nome: string;
   tipo: string;
   valor_sessao: number | null;
-  prazo_convenio_dias: number;
+  convenio_id: number | null;
+  convenio_nome: string | null;
+  convenio_valor_sessao: number | null;
+  convenio_duracao_sessao: number | null;
+  convenio_prazo_dias: number | null;
   risco: number | null;
   arquivado_em: string | null;
 };
@@ -43,9 +47,15 @@ export const proximas = (s: Sessao) =>
       " WHERE s.serie=? AND (s.data,s.inicio)>(?,?) AND s.status='Agendada' ORDER BY s.data,s.inicio",
     [s.serie, s.data, s.inicio],
   );
+const selecaoPaciente =
+  "SELECT p.id,coalesce(nullif(p.nome_social,''),p.nome) nome,p.tipo,p.valor_sessao,p.convenio_id,c.nome convenio_nome,c.valor_sessao convenio_valor_sessao,c.duracao_sessao convenio_duracao_sessao,c.prazo_dias convenio_prazo_dias,p.arquivado_em,a.risco FROM pacientes p LEFT JOIN convenios c ON c.id=p.convenio_id LEFT JOIN anamneses a ON a.paciente=p.id";
 export const pacientes = () =>
   consultar<Paciente>(
-    "SELECT p.id,coalesce(nullif(p.nome_social,''),p.nome) nome,p.tipo,p.valor_sessao,p.prazo_convenio_dias,p.arquivado_em,a.risco FROM pacientes p LEFT JOIN anamneses a ON a.paciente=p.id WHERE p.arquivado_em IS NULL ORDER BY nome",
+    selecaoPaciente + " WHERE p.arquivado_em IS NULL ORDER BY nome",
+  );
+export const paciente = (id: number) =>
+  consultar<Paciente>(selecaoPaciente + " WHERE p.id=?", [id]).then(
+    (linhas) => linhas[0],
   );
 export const contas = () =>
   consultar<Conta>("SELECT id,nome,tipo FROM contas ORDER BY nome");

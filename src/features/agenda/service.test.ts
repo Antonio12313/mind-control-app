@@ -92,3 +92,54 @@ it("permite falta sem cobrança", async () => {
   await concluir(1, null, null, true);
   expect(await lancamentos()).toHaveLength(0);
 });
+
+it("calcula sessões e valor do convênio arredondando para cima", async () => {
+  await executarTransacao([
+    comando(
+      "INSERT INTO convenios(id,nome,valor_sessao,duracao_sessao,prazo_dias) VALUES(10,'Bradesco',1300,30,30)",
+    ),
+    comando(
+      "INSERT INTO pacientes(id,nome,tipo,convenio_id,convenio_nome) VALUES(10,'C','Convênio',10,'Bradesco')",
+    ),
+  ]);
+  await agendar({ ...base, paciente: 10, duracao: 60, valor: null });
+  expect((await sessao(1)).valor).toBe(2600);
+  await agendar({
+    ...base,
+    paciente: 10,
+    data: "2026-12-15",
+    duracao: 50,
+    valor: 99900,
+  });
+  expect((await sessao(2)).valor).toBe(2600);
+  await agendar({
+    ...base,
+    paciente: 10,
+    data: "2026-12-16",
+    duracao: 30,
+    valor: null,
+  });
+  expect((await sessao(3)).valor).toBe(1300);
+  await concluir(1, 123, { status: "Pendente", data: "2026-12-20" });
+  await concluir(2, 0, {
+    status: "Pago",
+    data: "2026-12-20",
+    conta: 1,
+    forma: "Pix",
+    origem: "Pessoa física",
+  });
+  expect(await lancamentos()).toMatchObject([
+    {
+      valor: 2600,
+      status: "Pendente",
+      vencimento: null,
+      pago_em: null,
+    },
+    {
+      valor: 2600,
+      status: "Pendente",
+      vencimento: null,
+      pago_em: null,
+    },
+  ]);
+});

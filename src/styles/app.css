@@ -967,6 +967,25 @@ select.campo-invalido:hover,
 .select-trigger.campo-invalido:focus-visible {
   outline-color: var(--alerta);
 }
+.etiqueta-convenio {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--marca) 35%, var(--borda));
+  border-radius: 999px;
+  background: var(--selecao);
+  color: var(--marca);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.convenio-resumo {
+  margin: -6px 0 0;
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.35;
+}
 .campo-erro {
   display: block;
   margin: 4px 0 0;
@@ -1133,6 +1152,24 @@ dialog.painel-agenda > section > header button {
 }
 .form-agenda .agenda-detalhes[open] summary {
   margin-bottom: 1px;
+}
+.agenda-convenio {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--papel);
+}
+.agenda-convenio-nome {
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+.agenda-convenio small {
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.35;
 }
 .form-agenda .agenda-acoes {
   display: grid;
