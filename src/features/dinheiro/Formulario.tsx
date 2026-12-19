@@ -2,6 +2,7 @@ import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { z } from "zod";
 import { CampoData } from "@/shared/ui/CampoData";
+import { CampoMoeda } from "@/shared/ui/campos";
 import { Painel } from "@/shared/ui/base";
 import { dois, local, mes, titulo } from "@/shared/datas";
 import { reais } from "@/shared/format";
@@ -51,26 +52,16 @@ function Valor({
   inicial?: number;
   rotulo?: string;
 }) {
-  const v =
-    inicial == null
-      ? ""
-      : (inicial < 0 ? "-" : "") +
-        Math.floor(Math.abs(inicial) / 100) +
-        "," +
-        dois(Math.abs(inicial) % 100);
   return (
-    <label>
-      {rotulo}
-      <input
-        name={nome}
-        inputMode="decimal"
-        defaultValue={v}
-        placeholder="0,00"
-        required
-      />
-    </label>
+    <CampoMoeda
+      nome={nome}
+      inicial={inicial}
+      rotulo={rotulo}
+      permiteNegativo={nome === "saldo_inicial"}
+    />
   );
 }
+
 function Descricao({ valor }: { valor?: string }) {
   return (
     <label>

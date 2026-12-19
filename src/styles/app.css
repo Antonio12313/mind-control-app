@@ -547,6 +547,8 @@ dialog::backdrop {
 dialog > section {
   padding: 28px;
   min-height: 100%;
+  max-height: 100dvh;
+  overflow-y: auto;
 }
 dialog header {
   margin-bottom: 24px;
@@ -560,6 +562,7 @@ input:not([type="checkbox"], [type="radio"]),
 select,
 textarea {
   display: block;
+  box-sizing: border-box;
   background: var(--superficie);
   color: var(--tinta);
   border: 1px solid var(--borda);
@@ -569,6 +572,25 @@ textarea {
   margin: 5px 0;
   font: inherit;
   font-weight: 400;
+}
+input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+select {
+  height: 42px;
+  min-height: 42px;
+  line-height: 1.25;
+}
+select {
+  appearance: auto;
+  padding-block: 8px;
+}
+textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.65;
 }
 form {
   display: grid;
@@ -655,9 +677,11 @@ form {
 }
 .campo-data > button {
   position: absolute;
-  right: 5px;
-  top: 3px;
+  right: 4px;
+  top: 4px;
   width: 34px;
+  height: 34px;
+  min-height: 34px;
 }
 dialog.calendario {
   margin: auto;

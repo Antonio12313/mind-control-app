@@ -1,9 +1,11 @@
 mod banco;
 mod chaves;
 mod cofre;
+mod multiconta;
 
 use banco::{Comando, Parametro};
-use cofre::{Cofre, Destino};
+use cofre::Destino;
+use multiconta::{Conta, Gerenciador};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use std::{
     sync::{Arc, Mutex, MutexGuard},
@@ -16,27 +18,47 @@ type Resulta<T> = Result<T, &'static str>;
 type Resposta = Resulta<()>;
 const ARQUIVO: &str = "Não foi possível ler ou gravar o banco. Confira se há espaço e se os arquivos estão completos.";
 const SENHA: &str = "Senha ou código incorreto. Confira os dados e tente novamente.";
-type Banco = Arc<Mutex<Cofre>>;
+type Banco = Arc<Mutex<Gerenciador>>;
 
-fn acessar(banco: &Banco) -> Resulta<MutexGuard<'_, Cofre>> {
+fn acessar(banco: &Banco) -> Resulta<MutexGuard<'_, Gerenciador>> {
     banco.lock().map_err(|_| ARQUIVO)
 }
 
 #[tauri::command]
-fn situacao(banco: State<'_, Banco>) -> Resulta<bool> {
-    let mut cofre = acessar(&banco)?;
-    cofre.bloquear();
-    Ok(cofre.existe())
-}
-#[tauri::command]
-async fn criar(banco: State<'_, Banco>, senha: String) -> Resulta<String> {
-    acessar(&banco)?.criar(&Zeroizing::new(senha))
+fn situacao(banco: State<'_, Banco>) -> Resulta<Vec<Conta>> {
+    let mut contas = acessar(&banco)?;
+    contas.bloquear();
+    Ok(contas.listar())
 }
 
 #[tauri::command]
-async fn abrir(banco: State<'_, Banco>, segredo: String, nova: Option<String>) -> Resposta {
+fn contas(banco: State<'_, Banco>) -> Resulta<Vec<Conta>> {
+    Ok(acessar(&banco)?.listar())
+}
+
+#[tauri::command]
+async fn criar(
+    banco: State<'_, Banco>,
+    nome: String,
+    usuario: String,
+    senha: String,
+) -> Resulta<String> {
+    acessar(&banco)?.criar(&nome, &usuario, &Zeroizing::new(senha))
+}
+
+#[tauri::command]
+async fn abrir(
+    banco: State<'_, Banco>,
+    conta: String,
+    segredo: String,
+    nova: Option<String>,
+) -> Resposta {
     let nova = nova.map(Zeroizing::new);
-    acessar(&banco)?.abrir(&Zeroizing::new(segredo), nova.as_ref().map(|v| v.as_str()))
+    acessar(&banco)?.abrir(
+        &conta,
+        &Zeroizing::new(segredo),
+        nova.as_ref().map(|v| v.as_str()),
+    )
 }
 
 #[tauri::command]
@@ -48,6 +70,20 @@ async fn bloquear(banco: State<'_, Banco>) -> Resposta {
 #[tauri::command]
 async fn atividade(banco: State<'_, Banco>) -> Resposta {
     acessar(&banco)?.atividade()
+}
+
+#[tauri::command]
+async fn tempo_bloqueio(banco: State<'_, Banco>) -> Resulta<u64> {
+    let linhas = banco::consultar(
+        acessar(&banco)?.banco()?,
+        "SELECT tempo_bloqueio FROM configuracoes WHERE id=1",
+        vec![],
+    )?;
+    Ok(linhas
+        .first()
+        .and_then(|linha| linha.get("tempo_bloqueio"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(10))
 }
 
 #[tauri::command]
@@ -69,9 +105,7 @@ async fn executar_transacao(banco: State<'_, Banco>, comandos: Vec<Comando>) -> 
 
 #[tauri::command]
 async fn destino(banco: State<'_, Banco>) -> Resulta<Destino> {
-    let mut cofre = acessar(&banco)?;
-    cofre.banco()?;
-    Ok(cofre.destino.clone())
+    acessar(&banco)?.destino()
 }
 
 #[tauri::command]
@@ -89,14 +123,19 @@ async fn guardar(banco: State<'_, Banco>, escolher: bool) -> Resulta<Destino> {
     } else {
         None
     };
-    let mut cofre = acessar(&banco)?;
-    cofre.banco()?;
-    cofre.guardar(pasta)?;
-    Ok(cofre.destino.clone())
+    let mut contas = acessar(&banco)?;
+    contas.banco()?;
+    contas.guardar(pasta)?;
+    contas.destino()
 }
 
 #[tauri::command]
-async fn restaurar(banco: State<'_, Banco>, segredo: String, recuperar: bool) -> Resposta {
+async fn restaurar(
+    banco: State<'_, Banco>,
+    conta: Option<String>,
+    segredo: String,
+    recuperar: bool,
+) -> Resposta {
     let segredo = Zeroizing::new(segredo);
     let origem = AsyncFileDialog::new()
         .set_title("Abra a pasta sencia-… da cópia desejada")
@@ -121,7 +160,7 @@ async fn restaurar(banco: State<'_, Banco>, segredo: String, recuperar: bool) ->
     {
         return Err("Restauração cancelada.");
     }
-    acessar(&banco)?.restaurar(origem.path(), &segredo, recuperar)
+    acessar(&banco)?.restaurar(conta.as_deref(), origem.path(), &segredo, recuperar)
 }
 
 async fn exportar(banco: &Banco, nome: &str, ext: &str, dados: &[u8]) -> Resulta<bool> {
@@ -176,20 +215,16 @@ fn vigiar(banco: &Banco) {
         loop {
             std::thread::sleep(Duration::from_secs(5));
             let Some(banco) = fraco.upgrade() else { break };
-            let Ok(mut cofre) = acessar(&banco) else {
+            let Ok(mut contas) = acessar(&banco) else {
                 break;
             };
-            if cofre.expirada() {
-                cofre.bloquear();
+            if contas.expirada() {
+                contas.bloquear();
             }
             let agora = cofre::agora();
-            if cofre.aberta()
-                && cofre.destino.pasta.is_some()
-                && agora.saturating_sub(cofre.destino.ultima.unwrap_or_default()) >= 86400
-                && agora.saturating_sub(tentativa) >= 3600
-            {
+            if contas.precisa_copia() && agora.saturating_sub(tentativa) >= 3600 {
                 tentativa = agora;
-                let _ = cofre.guardar(None);
+                contas.guardar_automatico();
             }
         }
     });
@@ -206,7 +241,7 @@ pub fn run() {
                 } else {
                     "dados"
                 });
-            let cofre = match Cofre::novo(raiz) {
+            let cofre = match Gerenciador::novo(raiz) {
                 Ok(c) => c,
                 Err(e) => {
                     rfd::MessageDialog::new()
@@ -224,10 +259,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             situacao,
+            contas,
             criar,
             abrir,
             bloquear,
             atividade,
+            tempo_bloqueio,
             consultar,
             executar_transacao,
             destino,

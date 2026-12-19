@@ -2,11 +2,11 @@ import { z } from "zod";
 export const dois = (n: number) => String(n).padStart(2, "0");
 export const local = (d = new Date()) =>
   [d.getFullYear(), dois(d.getMonth() + 1), dois(d.getDate())].join("-");
-export const dataBr = (iso: string) => iso.split("-").reverse().join("-");
+export const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 export const dataIso = z
   .string()
-  .regex(/^\d{2}-\d{2}-\d{4}$/)
-  .transform(dataBr)
+  .regex(/^\d{2}\/\d{2}\/\d{4}$/)
+  .transform((v) => v.split("/").reverse().join("-"))
   .pipe(z.iso.date());
 export const dia = (iso: string, n = 0) => {
   const d = new Date(iso + "T12:00:00");

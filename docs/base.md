@@ -9,15 +9,16 @@ Cada computador mantém seu próprio banco. Antes de inserir dados reais, ative 
 
 ## Primeiro uso e cópias
 
-1. Crie uma senha longa e exclusiva. Imprima o código de recuperação e guarde-o separado do computador. Ele aparece uma única vez. **Perder a senha e o código impede a recuperação dos dados.**
-2. Em **Ajustes → Cópias de segurança**, escolha uma pasta reservada para as cópias. Pode ser em um disco externo ou numa pasta sincronizada. Mantenha o banco em uso na área local do aplicativo.
-3. Clique em **Guardar cópia agora** e confira a data e a hora. Cada pasta `sencia-…` contém o banco cifrado `clinica.db` e `chaves.json`. Preserve os dois juntos. A pasta de destino deve estar disponível e gravável.
-4. O aplicativo guarda as 30 cópias recentes, faz uma cópia diária quando aberto e salva alterações ao bloquear ou fechar normalmente. Se aparecer um aviso, confira o espaço e as permissões da pasta e refaça a cópia. Para bloquear, use **Ctrl+L** ou **Cmd+L**. O bloqueio também ocorre após dez minutos sem uso.
+1. Crie uma conta com nome, usuário e uma senha longa e exclusiva. Imprima o código de recuperação e guarde-o separado do computador. Ele aparece uma única vez. **Perder a senha e o código impede a recuperação dos dados daquela conta.**
+2. Cada conta tem o próprio banco criptografado, com pacientes, agenda, prontuário e dinheiro separados. Para criar outra conta, escolha **Criar outra conta** na tela de entrada. Para trocar de conta, use **Bloquear** (ou **Ctrl/Cmd+L**) e escolha a conta desejada. Em **Ajustes** aparecem as contas cadastradas.
+3. Em **Ajustes → Cópias de segurança**, escolha uma pasta reservada para as cópias. Pode ser em um disco externo ou numa pasta sincronizada. Mantenha o banco em uso na área local do aplicativo.
+4. Clique em **Guardar cópia agora** e confira a data e a hora. Cada pasta `sencia-…` contém o banco cifrado `clinica.db` e `chaves.json`. Preserve os dois juntos. A pasta de destino deve estar disponível e gravável.
+5. O aplicativo guarda as 30 cópias recentes, faz uma cópia diária quando aberto e salva alterações ao bloquear ou fechar normalmente. Se aparecer um aviso, confira o espaço e as permissões da pasta e refaça a cópia. Para bloquear, use **Ctrl+L** ou **Cmd+L**. O tempo de bloqueio por inatividade é configurável em **Ajustes** (padrão: 10 minutos).
 
 ## Restauração e recuperação de senha
 
-1. Em uma instalação nova, escolha **Restaurar uma cópia** na primeira tela. Se já houver um banco, desbloqueie o aplicativo e acesse **Ajustes → Restaurar cópia**.
-2. Digite a senha que valia quando a cópia foi feita ou marque **Usar código de recuperação**. Selecione a pasta `sencia-…` desejada e confirme o nome antes de substituir os dados. O aplicativo valida a cópia e guarda uma cópia local do estado anterior na subpasta `seguranca` da área de dados.
+1. Em uma instalação nova, escolha **Restaurar uma cópia** na tela de entrada. A cópia restaurada entra como uma conta restaurada. Se já houver uma conta aberta, desbloqueie o aplicativo e acesse **Ajustes → Restaurar cópia** para substituir os dados dessa conta.
+2. Digite a senha que valia quando a cópia foi feita ou marque **Usar código de recuperação**. Selecione a pasta `sencia-…` desejada e confirme o nome antes de substituir os dados. O aplicativo valida a cópia e guarda uma cópia local do estado anterior na subpasta `seguranca` da conta.
 3. Entre com a senha da cópia. Se precisar criar outra, escolha **Esqueci minha senha**, digite o código de recuperação e confirme a nova senha. Confira o cadastro e a agenda, escolha o destino das cópias na nova máquina e guarde uma nova cópia.
 
 A área local fica em **Application Support** no Mac e **LocalAppData** no Windows, sob `com.antonioreis.mind-control-app/dados`. A versão de desenvolvimento usa uma pasta separada chamada `desenvolvimento`. PDF e CSV exportados ficam fora da proteção do banco. Guarde-os em local de acesso restrito.

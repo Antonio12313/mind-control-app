@@ -315,6 +315,10 @@ export function gravar(
     }
   }
 }
+export function excluirTransferencia(id: number) {
+  return repo.apagarTransferencia(s.id.parse(id));
+}
+
 export function excluir(l: Lancamento) {
   if (l.sessao || l.recorrencia)
     throw Error("Altere a sessão ou a conta fixa de origem.");

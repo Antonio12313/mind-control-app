@@ -1,15 +1,25 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Seguranca } from "@/app/Base";
 import { mensagem } from "@/features/pacientes/schema";
 import { carregarProfissional, salvarProfissional } from "./service";
 
-type Profissional = { nome: string; crp: string };
+type Profissional = { nome: string; crp: string; tempo_bloqueio: number };
+type Conta = { id: string; nome: string; usuario: string };
 
-export function Ajustes() {
+export function Ajustes({ bloquear }: { bloquear?: () => void }) {
   const [dados, definir] = useState<Profissional>();
   const [erro, avisar] = useState("");
   const [salvo, confirmar] = useState(false);
   const [ocupado, aguarde] = useState(false);
+  const [contas, definirContas] = useState<Conta[]>([]);
+
+  useEffect(() => {
+    if (isTauri())
+      void invoke<Conta[]>("contas")
+        .then(definirContas)
+        .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -35,6 +45,7 @@ export function Ajustes() {
     try {
       const campos = Object.fromEntries(new FormData(e.currentTarget));
       await salvarProfissional(campos);
+      window.dispatchEvent(new Event("sencia-config"));
       confirmar(true);
     } catch (error) {
       avisar(mensagem(error));
@@ -80,6 +91,17 @@ export function Ajustes() {
               autoComplete="off"
             />
           </label>
+          <label>
+            Bloqueio automático por inatividade (minutos)
+            <input
+              name="tempo_bloqueio"
+              type="number"
+              min={1}
+              max={120}
+              required
+              defaultValue={dados.tempo_bloqueio}
+            />
+          </label>
           {erro && (
             <p role="alert" className="alerta">
               {erro}
@@ -91,6 +113,24 @@ export function Ajustes() {
           </button>
         </form>
       )}
+      <section className="painel base-config">
+        <h2>Contas</h2>
+        {contas.map((c) => (
+          <p key={c.id}>
+            {c.nome} · @{c.usuario}
+          </p>
+        ))}
+        <p>
+          Cada conta tem o próprio banco criptografado. Para entrar em outra
+          conta ou criar uma nova, bloqueie o aplicativo e escolha a conta na
+          tela de entrada.
+        </p>
+        {bloquear && (
+          <button className="contorno" onClick={bloquear}>
+            Bloquear e trocar de conta
+          </button>
+        )}
+      </section>
       <Seguranca />
     </>
   );

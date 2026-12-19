@@ -127,6 +127,19 @@ pub struct Sessao {
     chaves: Chaves,
     atividade: u64,
     alterado: bool,
+    expiracao: u64,
+}
+
+fn expiracao(db: &Connection) -> u64 {
+    db.query_row(
+        "SELECT tempo_bloqueio FROM configuracoes WHERE id=1",
+        [],
+        |r| r.get::<_, i64>(0),
+    )
+    .ok()
+    .filter(|minutos| (1..=120).contains(minutos))
+    .map(|minutos| minutos as u64 * 60)
+    .unwrap_or(EXPIRACAO)
 }
 
 pub struct Cofre {
@@ -172,9 +185,12 @@ impl Cofre {
     pub fn expirada(&self) -> bool {
         self.sessao
             .as_ref()
-            .is_some_and(|s| agora().abs_diff(s.atividade) >= EXPIRACAO)
+            .is_some_and(|s| agora().abs_diff(s.atividade) >= s.expiracao)
     }
     pub fn banco(&mut self) -> Resulta<&mut Connection> {
+        if let Some(s) = self.sessao.as_mut() {
+            s.expiracao = expiracao(&s.db);
+        }
         if self.expirada() {
             self.bloquear();
         }
@@ -204,12 +220,14 @@ impl Cofre {
         drop(db);
         temp.publicar(&self.atual())?;
         let db = banco::conectar(&self.atual(), &chave, false)?;
+        let expiracao = expiracao(&db);
         self.sessao = Some(Sessao {
             db,
             chave,
             chaves,
             atividade: agora(),
             alterado: true,
+            expiracao,
         });
         Ok(codigo)
     }
@@ -228,12 +246,14 @@ impl Cofre {
             chaves.redefinir(senha, &chave)?;
             gravar(&local.join(CHAVES), &chaves)?;
         }
+        let expiracao = expiracao(&db);
         self.sessao = Some(Sessao {
             db,
             chave,
             chaves,
             atividade: agora(),
             alterado: true,
+            expiracao,
         });
         Ok(())
     }

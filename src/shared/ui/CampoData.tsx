@@ -28,7 +28,7 @@ export function CampoData({
     <span className="campo-data">
       <input
         ref={input}
-        placeholder="DD-MM-AAAA"
+        placeholder="DD/MM/AAAA"
         inputMode="numeric"
         required={required}
         value={parcial || dataBr(value)}
@@ -36,12 +36,12 @@ export function CampoData({
           const texto = e.target.value
             .replace(/\D/g, "")
             .slice(0, 8)
-            .replace(/^(\d{2})(\d)/, "$1-$2")
-            .replace(/^(\d{2}-\d{2})(\d)/, "$1-$2");
+            .replace(/^(\d{2})(\d)/, "$1/$2")
+            .replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
           const data = dataIso.safeParse(texto);
           e.target.setCustomValidity(
             texto && !data.success
-              ? "Confira a data no formato DD-MM-AAAA."
+              ? "Confira a data no formato DD/MM/AAAA."
               : "",
           );
           set(data.success ? "" : texto);

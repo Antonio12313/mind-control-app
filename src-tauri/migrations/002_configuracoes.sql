@@ -1,0 +1,1 @@
+ALTER TABLE configuracoes ADD COLUMN tempo_bloqueio INTEGER NOT NULL DEFAULT 10 CHECK(tempo_bloqueio BETWEEN 1 AND 120);

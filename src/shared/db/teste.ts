@@ -2,11 +2,12 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, afterEach } from "vitest";
 import { instalarBanco } from "./index";
 import schema from "../../../src-tauri/migrations/001_inicial.sql?raw";
+import config from "../../../src-tauri/migrations/002_configuracoes.sql?raw";
 export function bancoTeste() {
   let db: DatabaseSync;
   beforeEach(() => {
     db = new DatabaseSync(":memory:");
-    db.exec("PRAGMA foreign_keys=ON;" + schema);
+    db.exec("PRAGMA foreign_keys=ON;" + schema + config);
     instalarBanco({
       async consultar(sql, params) {
         return db.prepare(sql).all(...params);

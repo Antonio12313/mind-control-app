@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
+import {
+  CampoCPF,
+  CampoMoeda,
+  CampoTelefone,
+  formatarCpf,
+  formatarTelefone,
+} from "@/shared/ui/campos";
 import { dataBr } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import { arquivar, excluirPaciente, salvarPaciente } from "./service";
@@ -35,16 +42,26 @@ export function EditorPaciente({
   const [tipo, alterar] = useState(p?.tipo ?? "Particular"),
     [data, definir] = useState(p?.nascimento ?? "");
   const { erro, ocupado, executar } = useAcao();
-  const campo = (chave: keyof typeof campos) => (
+  const texto = (
+    chave:
+      | "nome"
+      | "nome_social"
+      | "email"
+      | "endereco"
+      | "convenio_nome"
+      | "responsavel_nome",
+    extra?: { required?: boolean; autoFocus?: boolean },
+  ) => (
     <label>
       {campos[chave]}
       <input
         name={chave}
-        required={chave === "nome" || chave === "convenio_nome"}
+        required={extra?.required}
         type={chave === "email" ? "email" : "text"}
-        autoFocus={chave === "nome"}
-        maxLength={chave === "telefone" ? 20 : 255}
+        autoFocus={extra?.autoFocus}
+        maxLength={255}
         defaultValue={p?.[chave] ?? ""}
+        autoComplete="off"
       />
     </label>
   );
@@ -61,18 +78,24 @@ export function EditorPaciente({
           });
         }}
       >
-        {campo("nome")}
-        {campo("nome_social")}
+        {texto("nome", { required: true, autoFocus: true })}
+        {texto("nome_social")}
         <div className="grid grid-cols-2 gap-3">
-          {campo("cpf")}
+          <label>
+            {campos.cpf}
+            <CampoCPF nome="cpf" inicial={p?.cpf} />
+          </label>
           <label>
             Nascimento
             <CampoData value={data} onChange={definir} />
           </label>
-          {campo("telefone")}
-          {campo("email")}
+          <label>
+            {campos.telefone}
+            <CampoTelefone nome="telefone" inicial={p?.telefone} />
+          </label>
+          {texto("email")}
         </div>
-        {campo("endereco")}
+        {texto("endereco")}
         <h3>Atendimento</h3>
         <div className="grid grid-cols-2 gap-3">
           <label>
@@ -90,27 +113,23 @@ export function EditorPaciente({
               <option>Convênio</option>
             </select>
           </label>
-          <label>
-            Valor da sessão (R$)
-            <input
-              inputMode="decimal"
-              name="valor_sessao"
-              placeholder="0,00"
-              defaultValue={
-                p?.valor_sessao == null ? "" : reais(p.valor_sessao).slice(3)
-              }
-            />
-          </label>
+          <CampoMoeda
+            nome="valor_sessao"
+            rotulo="Valor da sessão (R$)"
+            inicial={p?.valor_sessao}
+            required={false}
+          />
         </div>
         {tipo === "Convênio" && (
           <div className="grid grid-cols-2 gap-3">
-            {campo("convenio_nome")}
+            {texto("convenio_nome", { required: true })}
             <label>
               Prazo em dias
               <input
                 name="prazo_convenio_dias"
                 type="number"
                 min={0}
+                max={3650}
                 required
                 defaultValue={p?.prazo_convenio_dias ?? 90}
               />
@@ -119,8 +138,11 @@ export function EditorPaciente({
         )}
         <details open={!!(p?.responsavel_nome || p?.responsavel_cpf)}>
           <summary>Responsável pelo pagamento</summary>
-          {campo("responsavel_nome")}
-          {campo("responsavel_cpf")}
+          {texto("responsavel_nome")}
+          <label>
+            {campos.responsavel_cpf}
+            <CampoCPF nome="responsavel_cpf" inicial={p?.responsavel_cpf} />
+          </label>
         </details>
         <label>
           Observações
@@ -133,7 +155,7 @@ export function EditorPaciente({
         </label>
         <Erro texto={erro} />
         <button className="primario" disabled={ocupado}>
-          Salvar
+          {ocupado ? "Salvando…" : "Salvar"}
         </button>
       </form>
     </Painel>
@@ -154,6 +176,9 @@ export function Cadastro({
   const valores = {
     ...p,
     nascimento: p.nascimento && dataBr(p.nascimento),
+    cpf: p.cpf ? formatarCpf(p.cpf) : null,
+    telefone: p.telefone ? formatarTelefone(p.telefone) : null,
+    responsavel_cpf: p.responsavel_cpf ? formatarCpf(p.responsavel_cpf) : null,
     prazo_convenio_dias: p.tipo === "Convênio" ? p.prazo_convenio_dias : null,
     valor_sessao: p.valor_sessao === null ? null : reais(p.valor_sessao),
   };

@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ZodError } from "zod";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
-import { centavos, reais } from "@/shared/format";
+import { CampoHora, CampoMoeda, moedaInicial } from "@/shared/ui/campos";
+import { centavos } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
 import { formas, origens } from "@/features/dinheiro/schema";
 
@@ -29,7 +30,7 @@ type Props = {
   ficha: (paciente: number, sessao?: number) => void;
   cadastro: () => void;
 };
-const preco = (n?: number | null) => (n ? reais(n).slice(3) : "");
+const valorInicial = (n?: number | null) => moedaInicial(n);
 type Dados = Awaited<ReturnType<typeof opcoes>>;
 export function Editor(props: Props) {
   const [dados, set] = useState<Dados>(),
@@ -67,8 +68,8 @@ function Formulario({
   const [p, setP] = useState(s?.paciente ?? edicao.paciente ?? 0);
   const paciente = pacientes.find((v) => v.id === p);
   const [data, setData] = useState(s?.data ?? edicao.data);
-  const [valor, setValor] = useState(
-    preco(s ? s.valor : paciente?.valor_sessao),
+  const [valor, setValor] = useState<string>(
+    valorInicial(s ? s.valor : paciente?.valor_sessao),
   );
   const convenio = paciente?.tipo === "Convênio";
   const [escolha, setEscolha] = useState(convenio ? "Pendente" : "");
@@ -92,7 +93,7 @@ function Formulario({
     if (salvando) return;
     aguarde(true);
     try {
-      const n = valor.trim() ? centavos.parse(valor) : null;
+      const n = valor.trim() ? centavos.parse(valor.replace(/^-/, "")) : null;
       if (finalizar && s) {
         if (!escolha) throw Error("Escolha uma opção de cobrança.");
         await concluir(
@@ -203,7 +204,9 @@ function Formulario({
                     const id = Number(e.target.value);
                     setP(id);
                     setValor(
-                      preco(pacientes.find((q) => q.id === id)?.valor_sessao),
+                      valorInicial(
+                        pacientes.find((q) => q.id === id)?.valor_sessao,
+                      ),
                     );
                   }}
                 >
@@ -222,12 +225,9 @@ function Formulario({
               <div className="grid grid-cols-2 gap-4">
                 <label>
                   Hora
-                  <input
-                    required
-                    name="hora"
-                    defaultValue={hora(s?.inicio ?? edicao.inicio ?? 540)}
-                    placeholder="HH:mm"
-                    pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                  <CampoHora
+                    nome="hora"
+                    inicial={hora(s?.inicio ?? edicao.inicio ?? 540)}
                   />
                 </label>
                 <label>
@@ -269,14 +269,13 @@ function Formulario({
             </>
           )}
           {escolha !== "Isenta" && (
-            <label>
-              Valor da sessão (R$)
-              <input
-                inputMode="decimal"
-                value={valor}
-                onChange={(e) => setValor(e.target.value)}
-              />
-            </label>
+            <CampoMoeda
+              nome="valor"
+              rotulo="Valor da sessão (R$)"
+              valor={valor}
+              onChange={setValor}
+              required={finalizar}
+            />
           )}
           {finalizar && (
             <>

@@ -169,7 +169,7 @@ it("protege células do CSV e mantém datas e valores locais", async () => {
   const texto = csv(d, periodo, "Consultório");
   expect(texto).toContain("'=3+5");
   expect(texto).toContain("100,00");
-  expect(texto).toContain("14-12-2026");
+  expect(texto).toContain("14/12/2026");
 });
 const compra = {
   data: "2026-12-07",

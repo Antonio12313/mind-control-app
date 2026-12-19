@@ -11,28 +11,64 @@ import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
 import { dataBr, hora, local } from "@/shared/datas";
 import "./base.css";
 
+const contaSchema = z.object({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+  usuario: z.string().min(1),
+});
+type Conta = z.infer<typeof contaSchema>;
+const listaContas = z.array(contaSchema);
+
 const destino = z.object({
   pasta: z.string().nullable(),
   ultima: z.number().int().nullable(),
   falha: z.boolean(),
 });
 type Destino = z.infer<typeof destino>;
-const segredo = z
+
+const novaSenha = z
   .string()
   .refine(
-    (s) => !!s.trim() && new TextEncoder().encode(s).length <= 1024,
-    "Preencha a senha ou o código de recuperação.",
-  );
-const acesso = z
-  .object({
-    segredo: segredo.optional(),
-    nova: segredo.optional(),
-    confirmacao: z.string().optional(),
-  })
+    (s) => s.trim().length >= 6,
+    "Use uma senha com pelo menos 6 caracteres.",
+  )
   .refine(
-    (d) => d.nova === d.confirmacao,
-    "As senhas não coincidem. Confira a confirmação.",
+    (s) => new TextEncoder().encode(s).length <= 1024,
+    "A senha é muito longa.",
   );
+const segredo = z
+  .string()
+  .refine((s) => !!s.trim(), "Preencha a senha ou o código de recuperação.")
+  .refine(
+    (s) => new TextEncoder().encode(s).length <= 1024,
+    "O código é muito longo.",
+  );
+
+const novaConta = z
+  .object({
+    nome: z.string().trim().min(1, "Informe o nome da conta.").max(120),
+    usuario: z
+      .string()
+      .trim()
+      .min(1, "Informe o nome de usuário.")
+      .max(60)
+      .regex(
+        /^[\p{L}\p{N}._@-]+$/u,
+        "Use letras, números, ponto, hífen, sublinhado ou @ no usuário.",
+      ),
+    nova: novaSenha,
+    confirmacao: z.string(),
+  })
+  .refine((d) => d.nova === d.confirmacao, "As senhas não coincidem.");
+
+const recuperarAcesso = z
+  .object({
+    segredo,
+    nova: novaSenha,
+    confirmacao: z.string(),
+  })
+  .refine((d) => d.nova === d.confirmacao, "As senhas não coincidem.");
+
 const lerDestino = async () => destino.parse(await invoke("destino"));
 const mensagem = (erro: unknown) =>
   erro instanceof z.ZodError
@@ -40,6 +76,7 @@ const mensagem = (erro: unknown) =>
     : typeof erro === "string"
       ? erro
       : "Não consegui concluir. Tente novamente.";
+
 type Tela =
   | "carregando"
   | "criar"
@@ -48,6 +85,7 @@ type Tela =
   | "codigo"
   | "aberto"
   | "restaurar";
+
 function Aviso({ texto }: { texto: string }) {
   return texto ? (
     <p role="alert" className="base-aviso">
@@ -69,10 +107,11 @@ function Restaurar({
     [ocupado, aguarde] = useState(false);
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (ocupado) return;
     aguarde(true);
     try {
       const valor = segredo.parse(new FormData(e.currentTarget).get("segredo"));
-      await invoke("restaurar", { segredo: valor, recuperar });
+      await invoke("restaurar", { conta: null, segredo: valor, recuperar });
       pronto();
     } catch (error) {
       avisar(mensagem(error));
@@ -84,9 +123,10 @@ function Restaurar({
     <form className="base-form" onSubmit={enviar}>
       <h2>Restaurar uma cópia</h2>
       <p>
-        Selecione a pasta da cópia que contém clinica.db e chaves.json. O app
-        vai guardar os dados atuais antes da troca. Depois, entre com a senha da
-        cópia ou redefina a senha usando o código.
+        Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia
+        restaurada entra como uma conta restaurada; se você estiver em uma
+        conta, o app guarda o estado atual antes da troca. Depois, entre com a
+        senha da cópia ou redefina a senha usando o código.
       </p>
       <label>
         <input
@@ -120,6 +160,7 @@ const atraso = (d: Destino) =>
         ? "A última cópia tem mais de sete dias. Guarde outra em Ajustes."
         : "";
 const atualizado = "sencia-copia";
+
 export function Seguranca() {
   const [dados, set] = useState<Destino>(),
     [erro, avisar] = useState(""),
@@ -202,7 +243,7 @@ function AlertaCopia() {
   useEffect(() => {
     const atualizar = () => {
       void lerDestino()
-        .then((d) => avisar(d.ultima || d.falha ? atraso(d) : ""))
+        .then((d) => avisar(atraso(d)))
         .catch(() => {});
     };
     atualizar();
@@ -226,10 +267,23 @@ export function Base({
   children: (bloquear: () => void) => ReactNode;
 }) {
   const [tela, ir] = useState<Tela>("carregando"),
+    [contas, definirContas] = useState<Conta[]>([]),
+    [conta, escolher] = useState(""),
     [codigo, setCodigo] = useState(""),
     [erro, avisar] = useState(""),
-    [ocupado, aguarde] = useState(false);
+    [ocupado, aguarde] = useState(false),
+    [minutosBloqueio, definirMinutos] = useState(10);
   const nativo = isTauri();
+
+  const carregarContas = useCallback(async () => {
+    const lista = listaContas.parse(await invoke("situacao"));
+    definirContas(lista);
+    escolher((atual) =>
+      lista.some((c) => c.id === atual) ? atual : (lista[0]?.id ?? ""),
+    );
+    ir(lista.length ? "entrar" : "criar");
+  }, []);
+
   const bloquear = useCallback(() => {
     if (!nativo) return;
     ir("entrar");
@@ -237,21 +291,62 @@ export function Base({
     setCodigo("");
     avisar("");
     void invoke("bloquear")
+      .then(() => invoke<Conta[]>("contas"))
+      .then((lista) => {
+        definirContas(lista);
+        escolher((atual) =>
+          lista.some((c) => c.id === atual) ? atual : (lista[0]?.id ?? ""),
+        );
+      })
       .catch(() => window.location.reload())
       .finally(() => aguarde(false));
   }, [nativo]);
+
   useEffect(() => {
-    if (nativo)
-      void invoke<boolean>("situacao")
-        .then((existe) => ir(existe ? "entrar" : "criar"))
-        .catch((e) => avisar(mensagem(e)));
+    if (!nativo) return;
+    let ativo = true;
+    void invoke("situacao").then(
+      (valor) => {
+        if (!ativo) return;
+        const lista = listaContas.parse(valor);
+        definirContas(lista);
+        escolher(lista[0]?.id ?? "");
+        ir(lista.length ? "entrar" : "criar");
+      },
+      (e) => {
+        if (ativo) avisar(mensagem(e));
+      },
+    );
+    return () => {
+      ativo = false;
+    };
   }, [nativo]);
+
+  useEffect(() => {
+    if (!nativo || tela !== "aberto") return;
+    let ativo = true;
+    const atualizar = () => {
+      void invoke<number>("tempo_bloqueio").then(
+        (valor) => {
+          if (ativo && valor >= 1 && valor <= 120) definirMinutos(valor);
+        },
+        () => {},
+      );
+    };
+    atualizar();
+    window.addEventListener("sencia-config", atualizar);
+    return () => {
+      ativo = false;
+      window.removeEventListener("sencia-config", atualizar);
+    };
+  }, [nativo, tela]);
+
   useEffect(() => {
     if (!nativo || !(tela === "aberto" || tela === "codigo")) return;
     let ultimo = Date.now(),
       enviado = 0;
     function verificar() {
-      if (Math.abs(Date.now() - ultimo) >= 600_000) {
+      if (Math.abs(Date.now() - ultimo) >= minutosBloqueio * 60_000) {
         bloquear();
         return false;
       }
@@ -285,7 +380,7 @@ export function Base({
       window.removeEventListener("focus", verificar);
       window.clearInterval(timer);
     };
-  }, [nativo, tela, bloquear]);
+  }, [nativo, tela, bloquear, minutosBloqueio]);
 
   if (!nativo && import.meta.env.DEV) return children(bloquear);
   if (tela === "aberto")
@@ -295,27 +390,42 @@ export function Base({
         <AlertaCopia />
       </>
     );
+
   const criar = tela === "criar",
     recuperar = tela === "recuperar";
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (ocupado) return;
     aguarde(true);
     avisar("");
     try {
-      const dados = acesso.parse(
-        Object.fromEntries(new FormData(e.currentTarget)),
-      );
+      const campo = new FormData(e.currentTarget);
       if (criar) {
+        const dados = novaConta.parse(Object.fromEntries(campo));
         const c = await invoke<string>("criar", {
-          senha: segredo.parse(dados.nova),
+          nome: dados.nome,
+          usuario: dados.usuario,
+          senha: dados.nova,
         });
         setCodigo(c);
+        const lista = listaContas.parse(await invoke("contas"));
+        definirContas(lista);
+        const nova = lista.find((item) => item.usuario === dados.usuario);
+        if (nova) escolher(nova.id);
         ir("codigo");
-      } else {
+      } else if (recuperar) {
+        const dados = recuperarAcesso.parse(Object.fromEntries(campo));
+        if (!conta) throw Error("Escolha uma conta.");
         await invoke("abrir", {
-          segredo: segredo.parse(dados.segredo),
-          nova: dados.nova ?? null,
+          conta,
+          segredo: dados.segredo,
+          nova: dados.nova,
         });
+        ir("aberto");
+      } else {
+        const dados = segredo.parse(campo.get("segredo"));
+        if (!conta) throw Error("Escolha uma conta.");
+        await invoke("abrir", { conta, segredo: dados, nova: null });
         ir("aberto");
       }
     } catch (e) {
@@ -324,6 +434,7 @@ export function Base({
       aguarde(false);
     }
   }
+
   return (
     <div className="base">
       <div className="base-conteudo">
@@ -335,14 +446,17 @@ export function Base({
             <p>Abrindo…</p>
           )
         ) : tela === "restaurar" ? (
-          <Restaurar pronto={() => ir("entrar")} cancelar={() => ir("criar")} />
+          <Restaurar
+            pronto={() => void carregarContas()}
+            cancelar={() => ir(contas.length ? "entrar" : "criar")}
+          />
         ) : tela === "codigo" ? (
           <div className="base-form">
             <h2>Código de recuperação</h2>
             <p>
               Imprima e guarde este código em local seguro, separado do
               computador. Ele só aparece uma vez. Se perder a senha e o código,
-              você perderá o acesso aos dados.
+              você perderá o acesso aos dados desta conta.
             </p>
             <code>{codigo}</code>
             <button className="contorno" onClick={() => window.print()}>
@@ -363,18 +477,76 @@ export function Base({
           <form className="base-form" key={tela} onSubmit={enviar}>
             <h2>
               {criar
-                ? "Crie sua senha"
+                ? contas.length
+                  ? "Criar outra conta"
+                  : "Crie sua primeira conta"
                 : recuperar
                   ? "Recuperar acesso"
-                  : "Desbloquear"}
+                  : "Entrar"}
             </h2>
             {criar && (
               <p>
-                Se perder a senha e o código de recuperação, os dados serão
-                perdidos. Ative o FileVault no Mac ou o BitLocker no Windows. Em
-                Ajustes, escolha uma pasta de cópias antes de cadastrar
-                pacientes.
+                Cada conta tem o próprio banco de dados criptografado. Se perder
+                a senha e o código de recuperação, os dados dessa conta serão
+                perdidos. Ative o FileVault no Mac ou o BitLocker no Windows.
               </p>
+            )}
+            {!criar && contas.length > 0 && (
+              <label>
+                Conta
+                <select
+                  value={conta}
+                  onChange={(e) => escolher(e.target.value)}
+                  required
+                >
+                  {contas.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome} (@{c.usuario})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {criar && (
+              <>
+                <label>
+                  Nome da conta
+                  <input
+                    name="nome"
+                    required
+                    maxLength={120}
+                    autoFocus
+                    autoComplete="off"
+                  />
+                </label>
+                <label>
+                  Usuário
+                  <input
+                    name="usuario"
+                    required
+                    maxLength={60}
+                    autoComplete="off"
+                  />
+                </label>
+                <label>
+                  Nova senha
+                  <input
+                    type="password"
+                    name="nova"
+                    required
+                    autoComplete="new-password"
+                  />
+                </label>
+                <label>
+                  Confirme a senha
+                  <input
+                    type="password"
+                    name="confirmacao"
+                    required
+                    autoComplete="new-password"
+                  />
+                </label>
+              </>
             )}
             {!criar && (
               <label>
@@ -383,11 +555,12 @@ export function Base({
                   type="password"
                   name="segredo"
                   required
+                  autoFocus={contas.length === 0}
                   autoComplete="off"
                 />
               </label>
             )}
-            {(criar || recuperar) && (
+            {recuperar && (
               <>
                 <label>
                   Nova senha
@@ -415,25 +588,59 @@ export function Base({
               {ocupado
                 ? "Aguarde…"
                 : criar
-                  ? "Criar senha"
+                  ? "Criar conta"
                   : recuperar
                     ? "Salvar nova senha"
                     : "Entrar"}
             </button>
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => {
-                avisar("");
-                ir(criar ? "restaurar" : recuperar ? "entrar" : "recuperar");
-              }}
-            >
-              {criar
-                ? "Restaurar uma cópia"
-                : recuperar
-                  ? "Voltar"
-                  : "Esqueci minha senha"}
-            </button>
+            {criar && contas.length > 0 && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  avisar("");
+                  ir("entrar");
+                }}
+              >
+                Já tenho uma conta
+              </button>
+            )}
+            {!criar && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  avisar("");
+                  ir(recuperar ? "entrar" : "recuperar");
+                }}
+              >
+                {recuperar ? "Voltar" : "Esqueci minha senha"}
+              </button>
+            )}
+            {!recuperar && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  avisar("");
+                  ir(criar ? "entrar" : "criar");
+                }}
+              >
+                {criar ? "Entrar em outra conta" : "Criar outra conta"}
+              </button>
+            )}
+            {!recuperar && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => {
+                  avisar("");
+                  ir("restaurar");
+                }}
+              >
+                Restaurar uma cópia
+              </button>
+            )}
           </form>
         )}
       </div>

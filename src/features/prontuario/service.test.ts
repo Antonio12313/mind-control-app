@@ -9,6 +9,7 @@ import {
   salvarPaciente,
 } from "../pacientes/service";
 import { gerarPdf } from "./pdf";
+import { anamnese } from "./schema";
 import {
   carregar,
   desfazer,
@@ -114,4 +115,34 @@ it("gera PDF multipágina para notas longas sem metadados de paciente", async ()
   const pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBeGreaterThan(1);
   expect(pdf.getTitle()).toBeUndefined();
+});
+
+it("mantém todos os campos da anamnese do projeto antigo", () => {
+  const campos = [
+    "genero",
+    "escolaridade",
+    "ocupacao",
+    "estado_civil",
+    "cor",
+    "queixa",
+    "desde",
+    "situacoes",
+    "rede",
+    "acompanhamento",
+    "duracao_anterior",
+    "expectativas",
+    "objetivos",
+    "medicacao",
+    "substancias",
+    "choro",
+    "tristeza",
+    "pensamento",
+    "linguagem",
+    "risco",
+    "observacoes",
+    "familia",
+  ];
+  expect(Object.keys(anamnese.shape)).toEqual(expect.arrayContaining(campos));
+  expect(anamnese.shape).not.toHaveProperty("extra_fields");
+  expect(anamnese.shape).not.toHaveProperty("idade");
 });

@@ -147,7 +147,7 @@ Páginas sob `resources/js/pages/`. `types/auth.ts`, `app/Models/User.php`, `rou
 
 ## Estrutura do banco e limites da migração
 
-Em `database/migrations/` os arquivos clínicos começam por `2026_08_03_`. Todos têm ID e marcas de criação e alteração. No app, IDs inteiros, `criado_em` e `atualizado_em`. Usar `DD-MM-YYYY` para exibir e digitar, inclusive em PDF e CSV, `YYYY-MM-DD` no banco e horas locais `HH:mm`.
+Em `database/migrations/` os arquivos clínicos começam por `2026_08_03_`. Todos têm ID e marcas de criação e alteração. No app, IDs inteiros, `criado_em` e `atualizado_em`. Usar `DD/MM/YYYY` para exibir e digitar, inclusive em PDF e CSV, `YYYY-MM-DD` no banco e horas locais `HH:mm`.
 
 | Arquivo após o prefixo                                                                | Origem                                                        | Destino                                           |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------- |

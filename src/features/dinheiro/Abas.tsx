@@ -6,6 +6,7 @@ import type { Dados, Escopo } from "./schema";
 import {
   alternarFixa,
   divida,
+  excluirTransferencia,
   saldo,
   soma,
   vencimento,
@@ -78,6 +79,15 @@ export function Contas({
           </span>
           <time>{dataBr(t.data)}</time>
           <b>{mostrar(t.valor)}</b>
+          <button
+            className="link"
+            onClick={() => {
+              if (confirm("Excluir esta transferência?"))
+                executar(() => excluirTransferencia(t.id));
+            }}
+          >
+            Excluir
+          </button>
         </div>
       ))}
       {!transferencias.length && (

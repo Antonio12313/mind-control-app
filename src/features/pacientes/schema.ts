@@ -34,7 +34,10 @@ const cadastro = z.object({
     (v) => !v || (z.iso.date().safeParse(v).success && v < local()),
     "Informe uma data de nascimento anterior a hoje.",
   ),
-  telefone: opcional(20),
+  telefone: opcional(20).refine(
+    (v) => v === null || [10, 11].includes(v.replace(/\D/g, "").length),
+    "Informe telefone com DDD.",
+  ),
   email: opcional().refine(
     (v) => !v || z.email().safeParse(v).success,
     "Confira o endereço de e-mail.",
