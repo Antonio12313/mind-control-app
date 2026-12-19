@@ -9,6 +9,10 @@ export function Calendar(props: DayPickerProps) {
     <DayPicker
       locale={ptBR}
       showOutsideDays={false}
+      captionLayout="dropdown"
+      startMonth={new Date(1900, 0, 1)}
+      endMonth={new Date(2100, 11, 31)}
+      reverseYears
       className="calendario-rdp"
       components={{
         Chevron: ({ orientation, ...resto }) =>
