@@ -18,8 +18,8 @@ Cada computador mantém seu próprio banco. Antes de inserir dados reais, ative 
 ## Restauração e recuperação de senha
 
 1. Em uma instalação nova, escolha **Restaurar uma cópia** na tela de entrada. A cópia restaurada entra como uma conta restaurada. Se já houver uma conta aberta, desbloqueie o aplicativo e acesse **Ajustes → Restaurar cópia** para substituir os dados dessa conta.
-2. Digite a senha que valia quando a cópia foi feita ou marque **Usar código de recuperação**. Selecione a pasta `sencia-…` desejada e confirme o nome antes de substituir os dados. O aplicativo valida a cópia e guarda uma cópia local do estado anterior na subpasta `seguranca` da conta.
-3. Entre com a senha da cópia. Se precisar criar outra, escolha **Esqueci minha senha**, digite o código de recuperação e confirme a nova senha. Confira o cadastro e a agenda, escolha o destino das cópias na nova máquina e guarde uma nova cópia.
+2. A cópia não tem senha própria: digite a senha que a conta tinha quando a cópia foi feita ou marque **Usar código de recuperação** dessa conta. Selecione a pasta `sencia-…` desejada e confirme o nome antes de substituir os dados. O aplicativo valida a cópia e guarda uma cópia local do estado anterior na subpasta `seguranca` da conta.
+3. Entre com a senha que a conta tinha quando a cópia foi feita. Se precisar criar outra, escolha **Esqueci minha senha**, digite o código de recuperação e confirme a nova senha. Confira o cadastro e a agenda, escolha o destino das cópias na nova máquina e guarde uma nova cópia.
 
 A área local fica em **Application Support** no Mac e **LocalAppData** no Windows, sob `com.antonioreis.mind-control-app/dados`. A versão de desenvolvimento usa uma pasta separada chamada `desenvolvimento`. PDF e CSV exportados ficam fora da proteção do banco. Guarde-os em local de acesso restrito.
 

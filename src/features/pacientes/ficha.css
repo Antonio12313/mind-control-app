@@ -218,8 +218,10 @@ details.ficha-anamnese[open] summary {
   color: color-mix(in srgb, var(--tinta) 84%, var(--suave));
 }
 .ficha-excluir {
-  width: 34px;
-  padding: 0;
+  width: var(--botao-altura);
+  height: var(--botao-altura);
+  min-height: var(--botao-altura);
+  padding: 8px;
   color: var(--suave);
 }
 .ficha-excluir:hover {

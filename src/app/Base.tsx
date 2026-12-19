@@ -127,8 +127,8 @@ function Restaurar({
       <h2>Restaurar uma cópia</h2>
       <p>
         {ajustes
-          ? "Selecione a pasta da cópia que contém clinica.db e chaves.json. Os dados e a senha desta conta serão substituídos pelos da cópia; o estado atual fica guardado apenas na pasta interna de segurança. Depois, entre novamente com a senha da cópia."
-          : "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia restaurada entra como uma nova conta restaurada. Depois, entre com a senha da cópia ou redefina a senha usando o código."}
+          ? "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia não tem uma senha própria: informe a senha que a conta tinha quando a cópia foi feita, ou o código de recuperação dela. Os dados desta conta serão substituídos pelos da cópia; o estado atual fica guardado na pasta interna de segurança."
+          : "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia restaurada entra como uma nova conta restaurada. Informe a senha que a conta tinha quando a cópia foi feita, ou o código de recuperação dela."}
       </p>
       <label>
         <input
@@ -139,7 +139,9 @@ function Restaurar({
         Usar código de recuperação
       </label>
       <label>
-        {recuperar ? "Código da cópia" : "Senha da cópia"}
+        {recuperar
+          ? "Código de recuperação da cópia"
+          : "Senha que a conta tinha na cópia"}
         <input name="segredo" type="password" required autoComplete="off" />
       </label>
       <Aviso texto={erro} />
