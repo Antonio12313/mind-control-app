@@ -26,6 +26,8 @@ export type Edicao = {
 };
 type Props = {
   edicao: Edicao;
+  oculto: boolean;
+  mostrar: () => void;
   fechar: (salvou: boolean) => void;
   ficha: (paciente: number, sessao?: number) => void;
   cadastro: () => void;
@@ -40,6 +42,18 @@ export function Editor(props: Props) {
       .then(set)
       .catch(() => falhou(true));
   }, []);
+  if (props.oculto)
+    return (
+      <Painel titulo="Sessão" fechar={() => props.fechar(false)}>
+        <p>
+          Nomes e valores estão ocultos pelo modo de privacidade. Mostre os
+          nomes para editar ou concluir esta sessão.
+        </p>
+        <button className="primario mt-4" onClick={props.mostrar}>
+          Mostrar nomes e valores
+        </button>
+      </Painel>
+    );
   if (!dados || !dados.pacientes.length)
     return (
       <Painel titulo="Sessão" fechar={() => props.fechar(false)}>
@@ -79,7 +93,8 @@ function Formulario({
   const [pagoEm, setPago] = useState(local());
   const [conta, setConta] = useState(contas[0]?.id ?? 0);
   const [erro, avisar] = useState(""),
-    [salvando, aguarde] = useState(false);
+    [salvando, aguarde] = useState(false),
+    [sujo, definirSujo] = useState(false);
   const falta = acao === "Falta",
     finalizar = falta || acao === "Realizada";
   function mudar(a: string) {
@@ -113,6 +128,7 @@ function Formulario({
           falta,
         );
         if (!falta) {
+          definirSujo(false);
           mudar("Salvo");
           return;
         }
@@ -128,6 +144,7 @@ function Formulario({
         if (s) await editar(s.id, campos, form.has("proximas"));
         else await agendar(campos, Number(form.get("repetir")));
       }
+      definirSujo(false);
       fechar(true);
     } catch (e) {
       avisar(
@@ -158,12 +175,22 @@ function Formulario({
       return;
     try {
       await mudarStatus(s.id, a, estorno);
+      definirSujo(false);
       fechar(true);
     } catch (e) {
       avisar(
         e instanceof Error ? e.message : "Não foi possível alterar a sessão.",
       );
     }
+  }
+  function fecharPainel() {
+    if (
+      sujo &&
+      acao !== "Salvo" &&
+      !window.confirm("Descartar as alterações desta sessão?")
+    )
+      return;
+    fechar(acao === "Salvo");
   }
   const titulo =
     acao === "Salvo"
@@ -176,7 +203,7 @@ function Formulario({
           ? "Editar sessão"
           : "Nova sessão";
   return (
-    <Painel titulo={titulo} fechar={() => fechar(acao === "Salvo")}>
+    <Painel titulo={titulo} fechar={fecharPainel}>
       {acao === "Salvo" && s ? (
         <div className="grid gap-4">
           <button className="primario" onClick={() => ficha(s.paciente, s.id)}>
@@ -185,7 +212,7 @@ function Formulario({
           <button onClick={() => fechar(true)}>Agora não</button>
         </div>
       ) : (
-        <form onSubmit={enviar}>
+        <form onSubmit={enviar} onChange={() => definirSujo(true)}>
           {finalizar && s ? (
             <>
               <h2 className="serif">{s.nome}</h2>
@@ -281,6 +308,12 @@ function Formulario({
             <>
               <fieldset>
                 <legend>{falta ? "Cobrar a falta?" : "Pagamento"}</legend>
+                {convenio && (
+                  <p>
+                    Convênio: sugestão de <strong>Ficou a receber</strong> com
+                    vencimento em {dataBr(vencimento)}.
+                  </p>
+                )}
                 {[
                   ["Pago", "Recebi agora"],
                   ["Pendente", "Ficou a receber"],
@@ -310,10 +343,6 @@ function Formulario({
               {escolha === "Pago" && (
                 <>
                   <label>
-                    Data de pagamento
-                    <CampoData value={pagoEm} onChange={setPago} required />
-                  </label>
-                  <label>
                     Forma
                     <select required name="forma" defaultValue="">
                       <option value="">Escolha a forma</option>
@@ -322,35 +351,42 @@ function Formulario({
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Conta
-                    <select
-                      value={conta}
-                      onChange={(e) => setConta(Number(e.target.value))}
-                    >
-                      {contas.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Recebido como
-                    <select
-                      key={conta}
-                      name="origem"
-                      defaultValue={
-                        contas.find((c) => c.id === conta)?.tipo === "CNPJ"
-                          ? "CNPJ"
-                          : "Pessoa física"
-                      }
-                    >
-                      {origens.map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <details>
+                    <summary>Data, conta e recebido como</summary>
+                    <label>
+                      Data de pagamento
+                      <CampoData value={pagoEm} onChange={setPago} />
+                    </label>
+                    <label>
+                      Conta
+                      <select
+                        value={conta}
+                        onChange={(e) => setConta(Number(e.target.value))}
+                      >
+                        {contas.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Recebido como
+                      <select
+                        key={conta}
+                        name="origem"
+                        defaultValue={
+                          contas.find((c) => c.id === conta)?.tipo === "CNPJ"
+                            ? "CNPJ"
+                            : "Pessoa física"
+                        }
+                      >
+                        {origens.map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </details>
                 </>
               )}
             </>

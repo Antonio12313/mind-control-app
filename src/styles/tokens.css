@@ -20,6 +20,7 @@
   --pendente: light-dark(#805600, #e5b45a);
   --alerta: light-dark(#a80f45, #ff859d);
   --borda: light-dark(#e5dfda, #41352e);
+  --borda-controle: color-mix(in srgb, var(--suave) 55%, var(--borda));
   --color-border: var(--borda);
   --selecao: color-mix(in srgb, var(--marca) 11%, transparent);
   --serif: "Newsreader Variable", serif;

@@ -11,6 +11,7 @@ import {
   Moon,
   Monitor,
   LockKeyhole,
+  LogOut,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Separator } from "@/shared/ui/separator";
@@ -42,6 +43,11 @@ export function Layout({
   const privacidade = oculto
     ? "Mostrar nomes e valores"
     : "Ocultar nomes e valores";
+  const atalhoBusca =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+      ? "⌘ K"
+      : "Ctrl K";
   useEffect(() => {
     let ativo = true;
     carregarTema().then(
@@ -79,11 +85,13 @@ export function Layout({
           className="busca"
           title="Buscar paciente"
           aria-label="Buscar paciente"
+          aria-keyshortcuts="Meta+K Control+K"
+          data-dica="Buscar paciente"
           onClick={() => ir("Busca")}
         >
           <Search />
           <span>Buscar</span>
-          <kbd>⌘ K</kbd>
+          <kbd>{atalhoBusca}</kbd>
         </button>
         <nav aria-label="Principal">
           {itens.map(([nome, Icon]) => (
@@ -91,6 +99,7 @@ export function Layout({
               key={nome}
               title={nome}
               aria-label={nome}
+              data-dica={nome}
               aria-current={pagina === nome ? "page" : undefined}
               onClick={() => ir(nome)}
             >
@@ -103,22 +112,41 @@ export function Layout({
         <button
           title="Ajustes"
           aria-label="Ajustes"
+          data-dica="Ajustes"
           onClick={() => ir("Ajustes")}
         >
           <Settings />
           <span>Ajustes</span>
         </button>
         {bloquear && (
-          <button title="Bloquear" aria-label="Bloquear" onClick={bloquear}>
-            <LockKeyhole />
-            <span>Bloquear</span>
-          </button>
+          <>
+            <button
+              title="Sair ou trocar de conta"
+              aria-label="Sair ou trocar de conta"
+              data-dica="Sair / trocar"
+              onClick={bloquear}
+            >
+              <LogOut />
+              <span>Sair / trocar</span>
+            </button>
+            <button
+              title="Bloquear"
+              aria-label="Bloquear"
+              data-dica="Bloquear"
+              onClick={bloquear}
+            >
+              <LockKeyhole />
+              <span>Bloquear</span>
+            </button>
+          </>
         )}
         <Separator className="my-2" />
         <div className="controles">
           <button
             title={privacidade}
             aria-label={privacidade}
+            aria-pressed={oculto}
+            data-dica={oculto ? "Mostrar nomes" : "Ocultar nomes"}
             onClick={alternar}
           >
             {oculto ? <EyeOff /> : <Eye />}
@@ -126,13 +154,28 @@ export function Layout({
           <button
             aria-label={"Tema " + nomeTema}
             title={"Tema " + nomeTema + " · Alternar"}
+            data-dica={"Tema " + nomeTema}
             onClick={mudarTema}
           >
             <Icone />
           </button>
         </div>
       </aside>
-      <main key={pagina}>{children}</main>
+      <div className="sr-only" role="status" aria-live="polite">
+        {pagina}
+      </div>
+      <main key={pagina}>
+        {oculto && (
+          <div className="aviso-privacidade" role="status">
+            <EyeOff />
+            <span>Privacidade ativa: nomes e valores ocultos.</span>
+            <button className="link" onClick={alternar}>
+              Mostrar nomes e valores
+            </button>
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

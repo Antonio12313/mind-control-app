@@ -60,10 +60,21 @@
   right: 16px;
   max-width: 390px;
   padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  color: var(--alerta);
   background: var(--superficie);
   border-radius: 10px;
   border: 1px solid var(--alerta);
-  pointer-events: none;
+  cursor: pointer;
+  font: inherit;
+}
+.base-alerta:hover {
+  color: var(--alerta);
+  background: var(--superficie);
+  filter: brightness(0.98);
 }
 @media print {
   .base {

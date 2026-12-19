@@ -2,3 +2,6 @@ pnpm-lock.yaml
 src-tauri/gen/
 src-tauri/target/
 marca/
+.opencode/
+.impeccable/
+PRODUCT.md

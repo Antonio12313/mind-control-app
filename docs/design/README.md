@@ -1,6 +1,6 @@
 # Revisão visual do protótipo
 
-Capturas de 14-12-2026 com nomes fictícios e relógio fixo, pelo Chromium em área de conteúdo de tela inteira (1470 × 956) e na dimensão mínima (900 × 650). Os dados ilustram os estados de cada tela.
+Capturas históricas de 14-12-2026 do protótipo da Fase 1, com nomes fictícios e relógio fixo, pelo Chromium em área de conteúdo de tela inteira (1470 × 956) e na dimensão mínima (900 × 650). Os dados ilustram os estados de cada tela. **Estas imagens ainda usam o formato antigo de data com hífen e rótulos do protótipo; o app atual usa `DD/MM/AAAA` e deve ser conferido diretamente na janela do Tauri.**
 
 | Tela     | Ampla                                                               | Mínima                                                            |
 | -------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |

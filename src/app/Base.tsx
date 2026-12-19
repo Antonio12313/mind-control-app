@@ -188,7 +188,7 @@ export function Seguranca() {
   }
   const data = dados?.ultima ? new Date(dados.ultima * 1000) : null;
   return (
-    <section className="painel base-config">
+    <section id="copias-seguranca" className="painel base-config">
       <h2>Cópias de segurança</h2>
       <p>
         Última cópia ·{" "}
@@ -216,6 +216,7 @@ export function Seguranca() {
           {ocupado ? "Guardando…" : "Guardar cópia agora"}
         </button>
         <button
+          id="escolher-pasta-backup"
           disabled={ocupado}
           className="contorno"
           onClick={() => guardar(true)}
@@ -255,9 +256,14 @@ function AlertaCopia() {
     };
   }, []);
   return texto ? (
-    <div className="base-alerta">
-      <Aviso texto={texto} />
-    </div>
+    <button
+      type="button"
+      className="base-alerta"
+      onClick={() => window.dispatchEvent(new Event("sencia-abrir-backup"))}
+    >
+      <CircleAlert />
+      <span>{texto}</span>
+    </button>
   ) : null;
 }
 

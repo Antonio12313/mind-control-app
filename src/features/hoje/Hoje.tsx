@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -20,6 +20,7 @@ import type { Sessao } from "@/features/agenda/repository";
 import type { Edicao } from "@/features/agenda/Editor";
 import { carregar, resumo, soma } from "@/features/dinheiro/service";
 import { CampoData } from "@/shared/ui/CampoData";
+
 type Props = {
   agenda: boolean;
   oculto: boolean;
@@ -28,32 +29,33 @@ type Props = {
   dinheiro: (f?: "atrasados" | "documentos") => void;
   revisao: number;
 };
+type Resolver = {
+  faltam: Sessao[];
+  atrasos: number;
+  documentos: number;
+  entrou: number;
+  pendenteMes: number;
+};
 const pos = (min: number) => "calc(" + min / 60 + " * var(--hora))";
 const comecoSemana = (data: string) =>
   dia(data, -((new Date(data + "T12:00").getDay() + 6) % 7));
-async function carregarDia(
-  inicio: string,
-  fim: string,
-  hoje: string,
-  agenda: boolean,
-) {
-  const lista = await listar(inicio, fim);
-  if (agenda) return { lista };
-  const faltam = await pendentes(),
-    periodo = mes(hoje);
-  const r = resumo(await carregar(periodo), periodo, "Consultório", hoje);
+
+async function carregarLateral(hoje: string): Promise<Resolver> {
+  const periodo = mes(hoje);
+  const [faltam, dados] = await Promise.all([pendentes(), carregar(periodo)]);
+  const r = resumo(dados, periodo, "Consultório", hoje);
+  const abertasMes = r.abertas.filter(
+    (l) => (l.vencimento ?? l.competencia).slice(0, 7) === periodo,
+  );
   return {
-    lista,
-    resolver: {
-      faltam,
-      atrasos: r.vencidas.length,
-      documentos: r.documentos.length,
-      entrou: r.entrou,
-      pendente: soma(r.abertas),
-    },
+    faltam,
+    atrasos: r.vencidas.length,
+    documentos: r.documentos.length,
+    entrou: r.entrou,
+    pendenteMes: soma(abertasMes),
   };
 }
-type Dados = Awaited<ReturnType<typeof carregarDia>>;
+
 export function Hoje({
   agenda,
   oculto,
@@ -68,35 +70,80 @@ export function Hoje({
   const [data, selecionar] = useState(hoje),
     [modo, modoAgenda] = useState("Semana");
   const [semRegistro, ver] = useState(false);
-  const [dados, receber] = useState<Dados>(),
-    [erro, falhou] = useState(false);
+  const [semConclusao, verSemConclusao] = useState(false);
   const semana = agenda && modo === "Semana";
   const de = agenda ? (semana ? comecoSemana(data) : data) : hoje;
   const ate = semana ? dia(de, 6) : de;
-  const [tentativa, repetir] = useState(0);
+  const [tentativaAgenda, repetirAgenda] = useState(0);
+  const [tentativaLateral, repetirLateral] = useState(0);
+  const chaveAgenda = [de, ate, revisao, tentativaAgenda].join("|");
+  const [resultadoAgenda, definirResultadoAgenda] = useState<{
+    chave: string;
+    lista?: Sessao[];
+    erro: boolean;
+  }>();
+  const chaveLateral = [hoje, revisao, tentativaLateral].join("|");
+  const [resultadoLateral, definirResultadoLateral] = useState<{
+    chave: string;
+    dados?: Resolver;
+    erro: boolean;
+  }>();
+
   useEffect(() => {
     const timer = setInterval(() => atualizar(new Date()), 15000);
     return () => clearInterval(timer);
   }, []);
+
   useEffect(() => {
     let ativo = true;
-    carregarDia(de, ate, hoje, agenda)
-      .then((d) => {
-        if (ativo) {
-          receber(d);
-          falhou(false);
-        }
-      })
-      .catch(() => {
-        if (ativo) falhou(true);
-      });
+    void listar(de, ate).then(
+      (lista) => {
+        if (ativo)
+          definirResultadoAgenda({ chave: chaveAgenda, lista, erro: false });
+      },
+      () => {
+        if (ativo) definirResultadoAgenda({ chave: chaveAgenda, erro: true });
+      },
+    );
     return () => {
       ativo = false;
     };
-  }, [de, ate, hoje, agenda, revisao, tentativa]);
-  const lista = dados?.lista ?? [],
-    r = dados?.resolver;
-  const ativas = lista.filter((s) => s.status !== "Cancelada");
+  }, [de, ate, chaveAgenda]);
+
+  useEffect(() => {
+    if (agenda) return;
+    let ativo = true;
+    void carregarLateral(hoje).then(
+      (dados) => {
+        if (ativo)
+          definirResultadoLateral({ chave: chaveLateral, dados, erro: false });
+      },
+      () => {
+        if (ativo) definirResultadoLateral({ chave: chaveLateral, erro: true });
+      },
+    );
+    return () => {
+      ativo = false;
+    };
+  }, [agenda, hoje, chaveLateral]);
+
+  const agendaAtual =
+    resultadoAgenda?.chave === chaveAgenda ? resultadoAgenda : undefined;
+  const lista = agendaAtual?.lista;
+  const erroAgenda = agendaAtual?.erro ?? false;
+  const lateralAtual =
+    !agenda && resultadoLateral?.chave === chaveLateral
+      ? resultadoLateral
+      : undefined;
+  const r = lateralAtual?.dados;
+  const erroLateral = lateralAtual?.erro ?? false;
+  const ativas = (lista ?? []).filter((s) => s.status !== "Cancelada");
+  const atrasada = (s: Sessao) =>
+    s.status === "Agendada" &&
+    (s.data < hoje || (s.data === hoje && s.inicio + s.duracao <= agora));
+  const semConclusaoHoje = agenda
+    ? []
+    : (lista ?? []).filter((s) => atrasada(s));
   const inicio = Math.min(
     480,
     ...ativas.map((s) => Math.floor(s.inicio / 60) * 60),
@@ -116,9 +163,24 @@ export function Hoje({
   const referencia = useRef<HTMLDivElement>(null);
   const ultima = useRef("");
   useEffect(() => {
+    if (agenda) return;
+    function atalho(e: KeyboardEvent) {
+      if (e.altKey && e.key.toLowerCase() === "c") {
+        const s = proxima(ativas, agora);
+        if (s) {
+          e.preventDefault();
+          abrir({ s, data: s.data, concluir: true });
+        }
+      }
+    }
+    window.addEventListener("keydown", atalho);
+    return () => window.removeEventListener("keydown", atalho);
+  }, [agenda, ativas, agora, abrir]);
+
+  useEffect(() => {
     if (
       !agenda &&
-      dados &&
+      lista &&
       ativas.length &&
       ultima.current !== hoje &&
       referencia.current
@@ -132,7 +194,8 @@ export function Hoje({
         ultima.current = hoje;
       }
     }
-  }, [agenda, dados, ativas.length, hoje]);
+  }, [agenda, lista, ativas.length, hoje]);
+
   return (
     <>
       <header className="topo">
@@ -147,6 +210,7 @@ export function Hoje({
         </div>
         <Novo
           texto="Nova sessão"
+          contorno={!agenda && ativas.length > 0}
           abrir={() => abrir({ data: agenda ? data : hoje })}
         />
       </header>
@@ -172,308 +236,465 @@ export function Hoje({
           <Abas ativa={modo} opcoes={["Semana", "Dia"]} mudar={modoAgenda} />
         </header>
       )}
-      {erro ? (
-        <button onClick={() => repetir(tentativa + 1)}>
-          Falha ao carregar. Tentar novamente
-        </button>
-      ) : !dados ? (
-        <p>Carregando agenda…</p>
-      ) : (
-        <div className={agenda ? "" : "colunas"}>
-          <section>
-            {!agenda && (
-              <header className="secao">
-                <h2>Agenda do dia</h2>
+      <div className={agenda ? "" : "colunas"}>
+        <section>
+          {!agenda && (
+            <header className="secao">
+              <h2>Agenda do dia</h2>
+              {!!ativas.length && (
                 <small>
                   {ativas.filter((s) => s.status === "Realizada").length} de{" "}
                   {ativas.length} realizadas
                 </small>
-              </header>
-            )}
-            {!ativas.length && (
-              <p className="painel">
-                Sem sessões neste período. Use Nova sessão para agendar.
-              </p>
-            )}
-            <div className={semana ? "semanal" : ""}>
-              {dias.map((d, i) => {
-                const sessoes = ativas.filter((s) => s.data === d);
-                const destaque =
-                  d === hoje ? proxima(sessoes, agora) : undefined;
-                return (
-                  <div key={d}>
-                    {semana && (
-                      <button
-                        className={"dia " + (d === hoje ? "link" : "")}
-                        onClick={() => abrirData(d)}
-                      >
-                        {titulo(d, { weekday: "short" })} {dataBr(d)}
-                      </button>
-                    )}
-                    <div
-                      className="regua"
-                      style={{ height: pos(fim - inicio) }}
-                    >
-                      {Array.from({ length: (fim - inicio) / 60 }, (_, j) => {
-                        const m = inicio + j * 60;
-                        return (
-                          <button
-                            key={m}
-                            className="hora"
-                            style={{ top: pos(m - inicio), height: pos(60) }}
-                            aria-label={
-                              "Agendar em " + dataBr(d) + " às " + hora(m)
-                            }
-                            onClick={(e) => {
-                              const rect =
-                                e.currentTarget.getBoundingClientRect();
-                              abrir({
-                                data: d,
-                                inicio:
-                                  m +
-                                  (e.detail
-                                    ? Math.max(
-                                        0,
-                                        Math.min(
-                                          3,
-                                          Math.floor(
-                                            ((e.clientY - rect.top) * 4) /
-                                              rect.height,
-                                          ),
-                                        ),
-                                      ) * 15
-                                    : 0),
-                              });
-                            }}
-                          >
-                            {!i && <span>{hora(m)}</span>}
-                          </button>
-                        );
-                      })}
-                      {sessoes.map((s) => {
-                        const feita = s.status === "Realizada",
-                          atual = destaque === s;
-                        const final = hora((s.inicio + s.duracao) % 1440);
-                        return semana || s.duracao < 35 ? (
-                          <button
-                            key={s.id}
-                            className={
-                              "sessao curta " +
-                              (feita ? "feita" : atual ? "proxima" : "")
-                            }
-                            style={{
-                              top: pos(s.inicio - inicio),
-                              height: pos(s.duracao),
-                            }}
-                            onClick={() => abrir({ s, data: d })}
-                            title={
-                              nome(s) +
-                              " · " +
-                              s.status +
-                              " · " +
-                              hora(s.inicio) +
-                              " – " +
-                              final
-                            }
-                          >
-                            <span>
-                              {hora(s.inicio)} · {nome(s)}
-                              {s.risco && !oculto ? " ⚠ Risco" : ""}
-                            </span>
-                          </button>
-                        ) : (
-                          <article
-                            key={s.id}
-                            className={
-                              "sessao " +
-                              (atual ? "proxima" : feita ? "feita" : "")
-                            }
-                            style={{
-                              top: pos(s.inicio - inicio),
-                              height: pos(s.duracao),
-                            }}
-                          >
-                            <div className="min-w-0">
-                              <button
-                                className="nome"
-                                onClick={() => ficha(s.paciente)}
-                              >
-                                {nome(s)}
-                              </button>
-                              <small>
-                                {hora(s.inicio)} – {final} · {s.duracao} min{" "}
-                                {s.risco === 1 && !oculto && (
-                                  <span className="alerta">
-                                    <TriangleAlert />
-                                    Risco
-                                  </span>
-                                )}
-                              </small>
-                            </div>
-                            {atual ? (
-                              <div className="acoes">
-                                <button
-                                  className="link"
-                                  onClick={() => abrir({ s, data: d })}
-                                >
-                                  Editar
-                                </button>
-                                <button
-                                  className="primario"
-                                  onClick={() =>
-                                    abrir({ s, data: d, concluir: true })
-                                  }
-                                >
-                                  <Check />
-                                  Concluir
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => abrir({ s, data: d })}
-                                className="estado"
-                              >
-                                {feita ? (
-                                  <>
-                                    <span className="verde">
-                                      <CheckCircle2 />
-                                      Realizada
-                                    </span>
-                                    <small>
-                                      {s.pagamento === "Pago"
-                                        ? "Paga"
-                                        : "A receber"}
-                                    </small>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Clock3 />
-                                    {s.status}
-                                    <ChevronRight />
-                                  </>
-                                )}
-                              </button>
-                            )}
-                          </article>
-                        );
-                      })}
-                      {d === hoje && agora >= inicio && agora < fim && (
-                        <div
-                          ref={referencia}
-                          className="agora"
-                          style={{ top: pos(agora - inicio) }}
-                        >
-                          {!semana && <span>{hora(agora)}</span>}
-                          <i />
-                          <strong>Agora</strong>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {semana && (
-              <div className="lista-semana">
-                {dias.map((d) => (
-                  <section key={d}>
-                    <header>
-                      <button className="link" onClick={() => abrirData(d)}>
-                        {titulo(d, { weekday: "long" })}, {dataBr(d)}
-                      </button>
-                      <button onClick={() => abrir({ data: d })}>
-                        Agendar
-                      </button>
-                    </header>
-                    {ativas
-                      .filter((s) => s.data === d)
-                      .map((s) => (
-                        <Linha key={s.id} acao={() => abrir({ s, data: d })}>
-                          {hora(s.inicio)} · {nome(s)} · {s.status}
-                          {s.risco && !oculto ? " ⚠ Risco" : ""}
-                        </Linha>
-                      ))}
-                  </section>
-                ))}
-              </div>
-            )}
-            {lista
-              .filter((s) => s.status === "Cancelada")
-              .map((s) => (
-                <Linha key={s.id} acao={() => abrir({ data: s.data, s })}>
-                  Cancelada · {dataBr(s.data)} · {hora(s.inicio)} · {nome(s)}
-                </Linha>
-              ))}
-          </section>
-          {r && (
-            <section className="lateral">
-              <div className="painel">
-                <h2>Para resolver</h2>
-                {!r.faltam.length && !r.atrasos && !r.documentos && (
-                  <p className="py-4">Tudo em dia.</p>
-                )}
-                {!!r.faltam.length && (
-                  <Linha acao={() => ver(true)}>
-                    <NotebookPen />
-                    <span>
-                      {r.faltam.length}{" "}
-                      {r.faltam.length === 1 ? "sessão" : "sessões"} sem
-                      registro
-                    </span>
-                  </Linha>
-                )}
-                {!!r.atrasos && (
-                  <Linha acao={() => dinheiro("atrasados")}>
-                    <CircleAlert className="alerta" />
-                    <span className="alerta">
-                      Pagamentos atrasados · {r.atrasos}
-                    </span>
-                  </Linha>
-                )}
-                {!!r.documentos && (
-                  <Linha acao={() => dinheiro("documentos")}>
-                    <ReceiptText />
-                    <span>Recibos e notas · {r.documentos}</span>
-                  </Linha>
-                )}
-              </div>
-              <div className="painel financeiro">
-                <header>
-                  <h2>{titulo(hoje, { month: "long" })}</h2>
-                  <button className="link" onClick={() => dinheiro()}>
-                    Dinheiro
-                    <ArrowUpRight />
-                  </button>
-                </header>
-                <p>Recebido no mês</p>
-                <strong>{oculto ? "••••" : reais(r.entrou)}</strong>
-                <div className="barra">
-                  <i
-                    style={{
-                      width: oculto
-                        ? "0"
-                        : (100 * r.entrou) / (r.entrou + r.pendente || 1) + "%",
-                    }}
-                  />
-                </div>
-                <div className="par">
-                  <span>A receber</span>
-                  <b>{oculto ? "••••" : reais(r.pendente)}</b>
-                </div>
-              </div>
-              {semRegistro && (
-                <Painel titulo="Sessões sem registro" fechar={() => ver(false)}>
-                  {r.faltam.map((s) => (
-                    <Linha key={s.id} acao={() => ficha(s.paciente, s.id)}>
-                      {dataBr(s.data)} · {nome(s)}
-                    </Linha>
-                  ))}
-                </Painel>
               )}
-            </section>
+            </header>
           )}
-        </div>
-      )}
+          <small className="dica">
+            Clique em um horário livre para agendar.
+          </small>
+          {!agendaAtual ? (
+            <p role="status">Carregando agenda…</p>
+          ) : erroAgenda && !lista ? (
+            <div role="alert" className="alerta">
+              <CircleAlert />
+              <span>Não foi possível carregar a agenda.</span>
+              <button
+                className="link"
+                onClick={() => repetirAgenda((n) => n + 1)}
+              >
+                Tentar novamente
+              </button>
+            </div>
+          ) : (
+            <>
+              {erroAgenda && (
+                <div role="alert" className="alerta">
+                  <CircleAlert />
+                  <span>Não foi possível atualizar a agenda.</span>
+                  <button
+                    className="link"
+                    onClick={() => repetirAgenda((n) => n + 1)}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              )}
+              {lista && !ativas.length && (
+                <p className="painel">
+                  {agenda
+                    ? "Sem sessões neste período. Use Nova sessão para agendar."
+                    : "Seu dia está livre. Agende uma sessão quando quiser."}
+                  {!agenda && (
+                    <button
+                      className="link ml-2"
+                      onClick={() => abrir({ data: hoje })}
+                    >
+                      Agendar sessão
+                    </button>
+                  )}
+                </p>
+              )}
+              {lista && (
+                <>
+                  <div className={semana ? "semanal" : ""}>
+                    {dias.map((d, i) => {
+                      const sessoes = ativas.filter((s) => s.data === d);
+                      const destaque =
+                        d === hoje ? proxima(sessoes, agora) : undefined;
+                      return (
+                        <div key={d}>
+                          {semana && (
+                            <button
+                              className={"dia " + (d === hoje ? "link" : "")}
+                              onClick={() => abrirData(d)}
+                            >
+                              {titulo(d, { weekday: "short" })} {dataBr(d)}
+                            </button>
+                          )}
+                          <div
+                            className="regua"
+                            style={{ height: pos(fim - inicio) }}
+                          >
+                            {Array.from(
+                              { length: (fim - inicio) / 60 },
+                              (_, j) => {
+                                const m = inicio + j * 60;
+                                const ocupado = sessoes.some(
+                                  (s) =>
+                                    s.inicio < m + 60 &&
+                                    m < s.inicio + s.duracao,
+                                );
+                                return (
+                                  <button
+                                    key={m}
+                                    className="hora"
+                                    tabIndex={ocupado ? -1 : 0}
+                                    aria-hidden={ocupado || undefined}
+                                    style={{
+                                      top: pos(m - inicio),
+                                      height: pos(60),
+                                    }}
+                                    aria-label={
+                                      "Agendar em " +
+                                      dataBr(d) +
+                                      " às " +
+                                      hora(m)
+                                    }
+                                    onClick={(e) => {
+                                      const rect =
+                                        e.currentTarget.getBoundingClientRect();
+                                      abrir({
+                                        data: d,
+                                        inicio:
+                                          m +
+                                          (e.detail
+                                            ? Math.max(
+                                                0,
+                                                Math.min(
+                                                  3,
+                                                  Math.floor(
+                                                    ((e.clientY - rect.top) *
+                                                      4) /
+                                                      rect.height,
+                                                  ),
+                                                ),
+                                              ) * 15
+                                            : 0),
+                                      });
+                                    }}
+                                  >
+                                    {!i && <span>{hora(m)}</span>}
+                                  </button>
+                                );
+                              },
+                            )}
+                            <div
+                              className="sessoes"
+                              role="list"
+                              aria-label={"Sessões de " + dataBr(d)}
+                            >
+                              {sessoes.map((s) => {
+                                const feita = s.status === "Realizada",
+                                  atual = destaque === s,
+                                  atrasou = atrasada(s),
+                                  final = hora((s.inicio + s.duracao) % 1440),
+                                  estado = feita
+                                    ? "Realizada"
+                                    : atrasou
+                                      ? "Passou sem conclusão"
+                                      : s.status;
+                                const rotulo = `${hora(s.inicio)} a ${final}, ${nome(s)}, ${estado}${s.risco && !oculto ? ", Risco" : ""}`;
+                                return (
+                                  <div role="listitem" key={s.id}>
+                                    {semana || s.duracao < 35 ? (
+                                      <button
+                                        className={
+                                          "sessao curta " +
+                                          (feita
+                                            ? "feita"
+                                            : atrasou
+                                              ? "atrasada"
+                                              : atual
+                                                ? "proxima"
+                                                : "")
+                                        }
+                                        style={{
+                                          top: pos(s.inicio - inicio),
+                                          height: pos(s.duracao),
+                                        }}
+                                        onClick={() => abrir({ s, data: d })}
+                                        aria-label={rotulo}
+                                        title={rotulo}
+                                      >
+                                        <span>
+                                          {hora(s.inicio)} · {nome(s)} ·{" "}
+                                          {estado}
+                                          {s.risco && !oculto ? " · Risco" : ""}
+                                        </span>
+                                      </button>
+                                    ) : (
+                                      <article
+                                        className={
+                                          "sessao " +
+                                          (atual
+                                            ? "proxima"
+                                            : feita
+                                              ? "feita"
+                                              : atrasou
+                                                ? "atrasada"
+                                                : "")
+                                        }
+                                        style={{
+                                          top: pos(s.inicio - inicio),
+                                          height: pos(s.duracao),
+                                        }}
+                                      >
+                                        <div className="min-w-0">
+                                          <h3 className="nome-titulo">
+                                            <button
+                                              className="nome"
+                                              title={nome(s)}
+                                              onClick={() => ficha(s.paciente)}
+                                            >
+                                              {nome(s)}
+                                            </button>
+                                          </h3>
+                                          <small>
+                                            {hora(s.inicio)} – {final} ·{" "}
+                                            {s.duracao} min{" "}
+                                            {s.risco === 1 && !oculto && (
+                                              <span className="alerta">
+                                                <TriangleAlert />
+                                                Risco
+                                              </span>
+                                            )}
+                                          </small>
+                                        </div>
+                                        {atual ? (
+                                          <div className="acoes">
+                                            <button
+                                              className="link"
+                                              onClick={() =>
+                                                abrir({ s, data: d })
+                                              }
+                                            >
+                                              Editar
+                                            </button>
+                                            <button
+                                              className="primario"
+                                              title="Concluir (Alt+C)"
+                                              onClick={() =>
+                                                abrir({
+                                                  s,
+                                                  data: d,
+                                                  concluir: true,
+                                                })
+                                              }
+                                            >
+                                              <Check />
+                                              Concluir
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <button
+                                            onClick={() =>
+                                              abrir({ s, data: d })
+                                            }
+                                            className="estado"
+                                          >
+                                            {feita ? (
+                                              <>
+                                                <span className="verde">
+                                                  <CheckCircle2 />
+                                                  Realizada
+                                                </span>
+                                                <small>
+                                                  {s.pagamento === "Pago"
+                                                    ? "Paga"
+                                                    : "A receber"}
+                                                </small>
+                                              </>
+                                            ) : atrasou ? (
+                                              <>
+                                                <span className="alerta">
+                                                  <TriangleAlert />
+                                                  Passou
+                                                </span>
+                                                <small>Sem conclusão</small>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Clock3 />
+                                                {s.status}
+                                                <ChevronRight />
+                                              </>
+                                            )}
+                                          </button>
+                                        )}
+                                      </article>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {d === hoje && agora >= inicio && agora < fim && (
+                              <div
+                                ref={referencia}
+                                className="agora"
+                                style={{ top: pos(agora - inicio) }}
+                              >
+                                {!semana && <span>{hora(agora)}</span>}
+                                <i />
+                                <strong>Agora</strong>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {semana && (
+                    <div className="lista-semana">
+                      {dias.map((d) => (
+                        <section key={d}>
+                          <header>
+                            <button
+                              className="link"
+                              onClick={() => abrirData(d)}
+                            >
+                              {titulo(d, { weekday: "long" })}, {dataBr(d)}
+                            </button>
+                            <button onClick={() => abrir({ data: d })}>
+                              Agendar
+                            </button>
+                          </header>
+                          {ativas
+                            .filter((s) => s.data === d)
+                            .map((s) => (
+                              <Linha
+                                key={s.id}
+                                acao={() => abrir({ s, data: d })}
+                              >
+                                {hora(s.inicio)} · {nome(s)} ·{" "}
+                                {atrasada(s) ? "Sem conclusão" : s.status}
+                                {s.risco && !oculto ? " · Risco" : ""}
+                              </Linha>
+                            ))}
+                        </section>
+                      ))}
+                    </div>
+                  )}
+                  {lista
+                    .filter((s) => s.status === "Cancelada")
+                    .map((s) => (
+                      <Linha key={s.id} acao={() => abrir({ data: s.data, s })}>
+                        Cancelada · {dataBr(s.data)} · {hora(s.inicio)} ·{" "}
+                        {nome(s)}
+                      </Linha>
+                    ))}
+                </>
+              )}
+            </>
+          )}
+        </section>
+        {!agenda && (
+          <section className="lateral">
+            {!lateralAtual ? (
+              <div className="painel">
+                <p role="status">Carregando pendências…</p>
+              </div>
+            ) : erroLateral && !r ? (
+              <div className="painel" role="alert">
+                <p className="alerta">
+                  <CircleAlert />
+                  Não foi possível carregar pendências e resumo.
+                </p>
+                <button
+                  className="link"
+                  onClick={() => repetirLateral((n) => n + 1)}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : r ? (
+              <>
+                <div className="painel">
+                  <h2>Para resolver</h2>
+                  {!r.faltam.length &&
+                    !r.atrasos &&
+                    !r.documentos &&
+                    !semConclusaoHoje.length && (
+                      <p className="py-4">Tudo em dia.</p>
+                    )}
+                  {!!semConclusaoHoje.length && (
+                    <Linha acao={() => verSemConclusao(true)}>
+                      <TriangleAlert className="alerta" />
+                      <span className="alerta">
+                        {semConclusaoHoje.length}{" "}
+                        {semConclusaoHoje.length === 1 ? "sessão" : "sessões"}{" "}
+                        sem conclusão
+                      </span>
+                    </Linha>
+                  )}
+                  {!!r.faltam.length && (
+                    <Linha acao={() => ver(true)}>
+                      <NotebookPen />
+                      <span>
+                        {r.faltam.length}{" "}
+                        {r.faltam.length === 1 ? "sessão" : "sessões"} sem
+                        registro
+                      </span>
+                    </Linha>
+                  )}
+                  {!!r.atrasos && (
+                    <Linha acao={() => dinheiro("atrasados")}>
+                      <CircleAlert className="alerta" />
+                      <span className="alerta">
+                        A receber atrasado · {r.atrasos}
+                      </span>
+                    </Linha>
+                  )}
+                  {!!r.documentos && (
+                    <Linha acao={() => dinheiro("documentos")}>
+                      <ReceiptText />
+                      <span>Recibos e notas · {r.documentos}</span>
+                    </Linha>
+                  )}
+                </div>
+                <div className="painel financeiro">
+                  <header>
+                    <h2>{titulo(hoje, { month: "long" })}</h2>
+                    <button className="link" onClick={() => dinheiro()}>
+                      Dinheiro
+                      <ArrowUpRight />
+                    </button>
+                  </header>
+                  <p>Recebido no mês</p>
+                  <strong>{oculto ? "••••" : reais(r.entrou)}</strong>
+                  <div className="par">
+                    <span>A receber no mês</span>
+                    <b>{oculto ? "••••" : reais(r.pendenteMes)}</b>
+                  </div>
+                  <small>Pendências de outros meses ficam em Dinheiro.</small>
+                </div>
+                {semRegistro && (
+                  <Painel
+                    titulo="Sessões sem registro"
+                    fechar={() => ver(false)}
+                  >
+                    {r.faltam.map((s) => (
+                      <Linha key={s.id} acao={() => ficha(s.paciente, s.id)}>
+                        {dataBr(s.data)} · {nome(s)}
+                      </Linha>
+                    ))}
+                  </Painel>
+                )}
+                {semConclusao && (
+                  <Painel
+                    titulo="Sessões sem conclusão"
+                    fechar={() => verSemConclusao(false)}
+                  >
+                    {semConclusaoHoje.map((s) => (
+                      <Linha
+                        key={s.id}
+                        acao={() => {
+                          verSemConclusao(false);
+                          abrir({ s, data: s.data, concluir: true });
+                        }}
+                      >
+                        <span>
+                          {hora(s.inicio)} · {nome(s)}
+                        </span>
+                        <strong>Concluir</strong>
+                      </Linha>
+                    ))}
+                  </Painel>
+                )}
+              </>
+            ) : null}
+          </section>
+        )}
+      </div>
     </>
   );
 }

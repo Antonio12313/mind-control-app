@@ -34,6 +34,7 @@ type Props = {
   voltar: () => void;
   agendar: (id: number) => void;
   pagamentos: () => void;
+  mostrar: () => void;
   sessao?: number;
 };
 
@@ -68,7 +69,24 @@ function Pagamentos({ id, abrir }: { id: number; abrir: () => void }) {
 }
 
 export function Ficha(props: Props) {
-  if (props.oculto) return <p>Dados ocultos pelo modo de privacidade.</p>;
+  if (props.oculto)
+    return (
+      <div className="painel">
+        <h1>Ficha oculta</h1>
+        <p>
+          Nomes, valores e dados clínicos estão ocultos pelo modo de
+          privacidade.
+        </p>
+        <div className="acoes mt-4">
+          <button className="primario" onClick={props.mostrar}>
+            Mostrar nomes e valores
+          </button>
+          <button className="contorno" onClick={props.voltar}>
+            Voltar
+          </button>
+        </div>
+      </div>
+    );
   return <Conteudo key={props.id + "-" + props.sessao} {...props} />;
 }
 function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {

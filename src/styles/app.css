@@ -190,7 +190,7 @@ small svg,
   color: var(--fundo);
 }
 .contorno {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   background: var(--superficie);
   color: var(--marca);
 }
@@ -276,16 +276,18 @@ small svg,
   left: 16px;
   background: var(--superficie);
   border: 1px solid var(--borda);
-  border-left: 3px solid var(--suave);
   border-radius: 10px;
   padding: 0 18px;
 }
 .feita {
-  border-left-color: var(--verde);
+  border-color: var(--verde);
 }
 .proxima {
   border-color: var(--marca);
   background: color-mix(in srgb, var(--marca) 7%, var(--superficie));
+}
+.atrasada {
+  border-color: var(--alerta);
 }
 .serif,
 .nome {
@@ -337,8 +339,10 @@ small svg,
 }
 .lateral {
   position: sticky;
-  top: 0;
+  top: 12px;
   align-self: start;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
 }
 .lateral .painel:first-child {
   padding-bottom: 9px;
@@ -381,6 +385,13 @@ summary svg:first-child {
   font-size: 28px;
   font-weight: 620;
   letter-spacing: -0.6px;
+}
+.financeiro strong {
+  font-size: 24px;
+}
+.financeiro small {
+  display: block;
+  margin-top: 12px;
 }
 .barra {
   height: 7px;
@@ -427,7 +438,7 @@ summary svg:first-child {
   padding: 10px 2px;
   color: var(--suave);
   border-radius: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
 }
 .abas button[aria-pressed="true"] {
   color: var(--marca);
@@ -565,7 +576,7 @@ textarea {
   box-sizing: border-box;
   background: var(--superficie);
   color: var(--tinta);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: 6px;
   padding: 9px 10px;
   width: 100%;
@@ -771,5 +782,88 @@ input[type="radio"] {
   }
   .lista-semana {
     display: block;
+  }
+}
+
+.nome-titulo {
+  margin: 0;
+  font: inherit;
+}
+.dica {
+  display: block;
+  margin-bottom: 12px;
+}
+.aviso-privacidade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  background: var(--selecao);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--marca);
+  font-size: 14px;
+}
+.aviso-privacidade svg {
+  width: 16px;
+  height: 16px;
+}
+.hora:focus-visible {
+  z-index: 4;
+}
+.curta {
+  min-height: 32px;
+  padding: 3px 6px;
+  white-space: normal;
+  display: flex;
+  align-items: flex-start;
+}
+.curta span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  width: 100%;
+}
+.curta:focus-visible {
+  min-height: 36px;
+  z-index: 5;
+}
+.sessoes {
+  position: static;
+}
+
+@media (max-width: 1050px) {
+  aside {
+    overflow: visible;
+  }
+  aside button[data-dica] {
+    position: relative;
+  }
+  aside button[data-dica]:hover::after,
+  aside button[data-dica]:focus-visible::after {
+    content: attr(data-dica);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--tinta);
+    color: var(--fundo);
+    padding: 6px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    font-size: 13px;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .colunas {
+    grid-template-columns: 1fr;
+  }
+  .lateral {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }

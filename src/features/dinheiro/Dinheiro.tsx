@@ -90,11 +90,21 @@ function Resumo({
       <div className="flex gap-3 flex-wrap">
         {(
           [
-            ["A receber", undefined, soma(r.abertas)],
-            ["Atrasado", "atrasados", soma(r.vencidas)],
-            ["Recibos e notas", "documentos", soma(r.documentos)],
+            ["A receber", undefined, r.abertas.length, soma(r.abertas)],
+            [
+              "A receber atrasado",
+              "atrasados",
+              r.vencidas.length,
+              soma(r.vencidas),
+            ],
+            [
+              "Recibos e notas",
+              "documentos",
+              r.documentos.length,
+              soma(r.documentos),
+            ],
           ] as const
-        ).map(([label, k, n]) => (
+        ).map(([label, k, quantidade, n]) => (
           <button
             key={label}
             aria-pressed={somente === k}
@@ -104,7 +114,7 @@ function Resumo({
               selecionar([]);
             }}
           >
-            {label} · {mostrar(n)}
+            {label} · {quantidade} · {mostrar(n)}
           </button>
         ))}
       </div>

@@ -57,9 +57,17 @@ export function Abas({
     </div>
   );
 }
-export function Novo({ texto, abrir }: { texto: string; abrir: () => void }) {
+export function Novo({
+  texto,
+  abrir,
+  contorno = false,
+}: {
+  texto: string;
+  abrir: () => void;
+  contorno?: boolean;
+}) {
   return (
-    <button className="primario" onClick={abrir}>
+    <button className={contorno ? "contorno" : "primario"} onClick={abrir}>
       <Plus />
       {texto}
     </button>

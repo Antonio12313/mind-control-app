@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Layout } from "@/app/layout";
 import { Hoje } from "@/features/hoje/Hoje";
 import { Ficha } from "@/features/pacientes/Ficha";
@@ -26,6 +26,31 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
   const [busca, definirBusca] = useState(false);
   const [revisao, atualizar] = useState(0);
   const [dinheiro, definirDinheiro] = useState<DinheiroEntrada>({});
+
+  useEffect(() => {
+    const abrirBackup = () => {
+      definirBusca(false);
+      definirEdicao(null);
+      definirDinheiro({});
+      definirPagina("Ajustes");
+      window.setTimeout(() => {
+        const secao = document.getElementById("copias-seguranca");
+        secao?.scrollIntoView({ block: "start" });
+        document.getElementById("escolher-pasta-backup")?.focus();
+      }, 0);
+    };
+    window.addEventListener("sencia-abrir-backup", abrirBackup);
+    return () => window.removeEventListener("sencia-abrir-backup", abrirBackup);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${pagina} · Sencia Clínica`;
+    const titulo = document.querySelector<HTMLElement>("main h1");
+    if (titulo) {
+      titulo.tabIndex = -1;
+      titulo.focus({ preventScroll: true });
+    }
+  }, [pagina, paciente]);
 
   const ir = useCallback((destino: string) => {
     if (destino === "Busca") {
@@ -91,7 +116,9 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
           oculto={oculto}
           abrir={abrirAgenda}
           ficha={abrirFicha}
-          dinheiro={(filtro) => abrirDinheiro(filtro)}
+          dinheiro={(filtro) =>
+            abrirDinheiro(filtro, undefined, () => definirPagina("Hoje"))
+          }
           revisao={revisao}
         />
       ) : pagina === "Pacientes" ? (
@@ -109,6 +136,7 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
               );
             }}
             sessao={sessao}
+            mostrar={() => alternarOculto(false)}
           />
         ) : (
           <Pacientes
@@ -131,6 +159,8 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
       {edicao && (
         <Editor
           edicao={edicao}
+          oculto={oculto}
+          mostrar={() => alternarOculto(false)}
           fechar={fecharEditor}
           ficha={abrirFicha}
           cadastro={() => {

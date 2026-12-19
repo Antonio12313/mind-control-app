@@ -127,7 +127,7 @@ export function Ajustes({ bloquear }: { bloquear?: () => void }) {
         </p>
         {bloquear && (
           <button className="contorno" onClick={bloquear}>
-            Bloquear e trocar de conta
+            Sair e trocar de conta
           </button>
         )}
       </section>
