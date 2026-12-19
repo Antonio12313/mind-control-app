@@ -164,7 +164,7 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
           voltar={dinheiro.voltar}
         />
       ) : (
-        <Ajustes bloquear={bloquear} oculto={oculto} />
+        <Ajustes oculto={oculto} />
       )}
       {edicao && (
         <Editor

@@ -1215,3 +1215,33 @@ dialog.painel-agenda > section > header button {
   background: color-mix(in srgb, var(--alerta) 9%, transparent);
   color: var(--alerta);
 }
+
+.conta-exclusao {
+  border-color: color-mix(in srgb, var(--alerta) 32%, var(--borda));
+}
+.conta-exclusao h2 {
+  color: var(--alerta);
+}
+.conta-exclusao .conta-excluir {
+  color: var(--alerta);
+  border-color: color-mix(in srgb, var(--alerta) 45%, var(--borda-controle));
+}
+.conta-exclusao .conta-excluir:hover {
+  color: var(--alerta);
+  background: color-mix(in srgb, var(--alerta) 9%, transparent);
+}
+.conta-exclusao .excluir-confirmar {
+  background: var(--alerta);
+  color: var(--fundo);
+  font-weight: 600;
+}
+.conta-exclusao .excluir-confirmar:hover {
+  background: color-mix(in srgb, var(--alerta) 80%, var(--tinta));
+  color: var(--fundo);
+}
+.conta-ciencia {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}

@@ -11,6 +11,18 @@ async function iniciar() {
     const { prepararNavegador } = await import("./dev/navegador");
     await prepararNavegador();
   }
+  if (isTauri()) {
+    document.addEventListener("contextmenu", (evento) => {
+      const alvo = evento.target;
+      if (
+        alvo instanceof HTMLElement &&
+        (alvo.closest("input, textarea, [contenteditable='true']") ||
+          window.getSelection()?.toString())
+      )
+        return;
+      evento.preventDefault();
+    });
+  }
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <ValidacaoCampos />

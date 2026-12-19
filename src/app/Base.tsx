@@ -12,10 +12,12 @@ import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
 import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
+import { contaDados, nomeConta, usuarioConta } from "@/shared/conta";
 import { Input } from "@/shared/ui/form";
 import {
   limparErroCampo,
   limparErrosFormulario,
+  marcarErroCampo,
   marcarErroZod,
 } from "@/shared/ui/validacao";
 import "./base.css";
@@ -55,16 +57,8 @@ const segredo = z
 
 const novaConta = z
   .object({
-    nome: z.string().trim().min(1, "Informe o nome da conta.").max(120),
-    usuario: z
-      .string()
-      .trim()
-      .min(1, "Informe o nome de usuário.")
-      .max(60)
-      .regex(
-        /^[\p{L}\p{N}._@-]+$/u,
-        "Use letras, números, ponto, hífen, sublinhado ou @ no usuário.",
-      ),
+    nome: nomeConta,
+    usuario: usuarioConta,
     nova: novaSenha,
     confirmacao: z.string(),
   })
@@ -130,11 +124,36 @@ function Restaurar({
     aguarde(true);
     avisar("");
     try {
-      const valor = segredo.parse(new FormData(form).get("segredo"));
-      await invoke("restaurar", { conta: null, segredo: valor, recuperar });
+      const dados = new FormData(form);
+      const valor = segredo.parse(dados.get("segredo"));
+      const restaurada = ajustes
+        ? null
+        : contaDados.parse({
+            nome: dados.get("nome"),
+            usuario: dados.get("usuario"),
+          });
+      await invoke("restaurar", {
+        conta: null,
+        segredo: valor,
+        recuperar,
+        nome: restaurada?.nome ?? null,
+        usuario: restaurada?.usuario ?? null,
+      });
       pronto();
     } catch (error) {
-      if (!marcarErroZod(form, error, "segredo")) avisar(mensagem(error));
+      if (marcarErroZod(form, error, "segredo")) {
+        avisar("");
+      } else if (typeof error === "string" && error.includes("usuário")) {
+        if (marcarErroCampo(form.querySelector('[name="usuario"]'), error))
+          avisar("");
+        else avisar(error);
+      } else if (typeof error === "string" && error.includes("nome")) {
+        if (marcarErroCampo(form.querySelector('[name="nome"]'), error))
+          avisar("");
+        else avisar(error);
+      } else {
+        avisar(mensagem(error));
+      }
     } finally {
       aguarde(false);
     }
@@ -145,8 +164,30 @@ function Restaurar({
       <p>
         {ajustes
           ? "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia não tem uma senha própria: informe a senha que a conta tinha quando a cópia foi feita, ou o código de recuperação dela. Os dados desta conta serão substituídos pelos da cópia; o estado atual fica guardado na pasta interna de segurança."
-          : "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia restaurada entra como uma nova conta restaurada. Informe a senha que a conta tinha quando a cópia foi feita, ou o código de recuperação dela."}
+          : "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia restaurada entra como uma nova conta neste computador. Informe a senha que a conta tinha quando a cópia foi feita, ou o código de recuperação dela."}
       </p>
+      {!ajustes && (
+        <>
+          <p>
+            Escolha como esta conta aparecerá neste computador. Você poderá
+            ajustar esses dados depois em Ajustes.
+          </p>
+          <label>
+            Nome da conta
+            <Input
+              name="nome"
+              required
+              maxLength={120}
+              autoFocus
+              autoComplete="off"
+            />
+          </label>
+          <label>
+            Usuário
+            <Input name="usuario" required maxLength={60} autoComplete="off" />
+          </label>
+        </>
+      )}
       <label>
         <input
           type="checkbox"
@@ -334,13 +375,21 @@ export function Base({
   useEffect(() => {
     if (!nativo) return;
     let ativo = true;
-    void invoke("situacao").then(
-      (valor) => {
+    void Promise.all([
+      invoke("situacao"),
+      invoke<Conta | null>("sessao_ativa"),
+    ]).then(
+      ([valor, ativa]) => {
         if (!ativo) return;
         const lista = listaContas.parse(valor);
         definirContas(lista);
-        escolher(lista[0]?.id ?? "");
-        ir(lista.length ? "entrar" : "criar");
+        if (ativa && lista.some((c) => c.id === ativa.id)) {
+          escolher(ativa.id);
+          ir("aberto");
+        } else {
+          escolher(lista[0]?.id ?? "");
+          ir(lista.length ? "entrar" : "criar");
+        }
       },
       (e) => {
         if (ativo) avisar(mensagem(e));
@@ -711,16 +760,16 @@ export function Base({
                 {recuperar ? "Voltar" : "Esqueci minha senha"}
               </Button>
             )}
-            {!recuperar && (
+            {!criar && !recuperar && (
               <Button
                 type="button"
                 disabled={ocupado}
                 onClick={() => {
                   avisar("");
-                  ir(criar ? "entrar" : "criar");
+                  ir("criar");
                 }}
               >
-                {criar ? "Entrar em outra conta" : "Criar outra conta"}
+                Criar outra conta
               </Button>
             )}
             {!recuperar && (

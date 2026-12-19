@@ -26,9 +26,12 @@ fn acessar(banco: &Banco) -> Resulta<MutexGuard<'_, Gerenciador>> {
 
 #[tauri::command]
 fn situacao(banco: State<'_, Banco>) -> Resulta<Vec<Conta>> {
-    let mut contas = acessar(&banco)?;
-    contas.bloquear();
-    Ok(contas.listar())
+    Ok(acessar(&banco)?.listar())
+}
+
+#[tauri::command]
+fn sessao_ativa(banco: State<'_, Banco>) -> Resulta<Option<Conta>> {
+    Ok(acessar(&banco)?.sessao_ativa())
 }
 
 #[tauri::command]
@@ -65,6 +68,22 @@ async fn abrir(
 async fn bloquear(banco: State<'_, Banco>) -> Resposta {
     acessar(&banco)?.bloquear();
     Ok(())
+}
+
+#[tauri::command]
+fn conta_atual(banco: State<'_, Banco>) -> Resulta<Conta> {
+    acessar(&banco)?.atual()
+}
+
+#[tauri::command]
+async fn atualizar_conta(banco: State<'_, Banco>, nome: String, usuario: String) -> Resulta<Conta> {
+    acessar(&banco)?.atualizar_conta(&nome, &usuario)
+}
+
+#[tauri::command]
+async fn excluir_conta(banco: State<'_, Banco>, confirmacao: String, senha: String) -> Resposta {
+    let senha = Zeroizing::new(senha);
+    acessar(&banco)?.excluir_conta(&confirmacao, senha.as_str())
 }
 
 #[tauri::command]
@@ -135,6 +154,8 @@ async fn restaurar(
     conta: Option<String>,
     segredo: String,
     recuperar: bool,
+    nome: Option<String>,
+    usuario: Option<String>,
 ) -> Resposta {
     let segredo = Zeroizing::new(segredo);
     let origem = AsyncFileDialog::new()
@@ -142,13 +163,13 @@ async fn restaurar(
         .pick_folder()
         .await
         .ok_or("Restauração cancelada.")?;
-    let nome = origem
+    let pasta_copia = origem
         .path()
         .file_name()
         .unwrap_or_default()
         .to_string_lossy();
     let texto = format!(
-        "Abrir a cópia da pasta {nome}? Se já houver dados, o aplicativo guardará uma cópia local antes de substituí-los."
+        "Abrir a cópia da pasta {pasta_copia}? Se já houver dados, o aplicativo guardará uma cópia local antes de substituí-los."
     );
     if AsyncMessageDialog::new()
         .set_title("Confirmar restauração")
@@ -160,7 +181,14 @@ async fn restaurar(
     {
         return Err("Restauração cancelada.");
     }
-    acessar(&banco)?.restaurar(conta.as_deref(), origem.path(), &segredo, recuperar)
+    acessar(&banco)?.restaurar(
+        conta.as_deref(),
+        origem.path(),
+        &segredo,
+        recuperar,
+        nome.as_deref(),
+        usuario.as_deref(),
+    )
 }
 
 async fn exportar(banco: &Banco, nome: &str, ext: &str, dados: &[u8]) -> Resulta<bool> {
@@ -288,10 +316,14 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             situacao,
+            sessao_ativa,
             contas,
             criar,
             abrir,
             bloquear,
+            conta_atual,
+            atualizar_conta,
+            excluir_conta,
             atividade,
             tempo_bloqueio,
             consultar,

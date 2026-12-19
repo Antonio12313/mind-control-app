@@ -201,6 +201,13 @@ impl Cofre {
         self.sessao.as_mut().ok_or(BLOQUEADO)?.atividade = agora();
         Ok(())
     }
+    pub fn conferir_senha(&self, senha: &str) -> Resposta {
+        let sessao = self.sessao.as_ref().ok_or(BLOQUEADO)?;
+        match sessao.chaves.abrir(senha, false) {
+            Ok(chave) if chave.as_ref() == sessao.chave.as_ref() => Ok(()),
+            _ => Err("Senha incorreta. Tente novamente."),
+        }
+    }
     pub fn mudou(&mut self) {
         if let Some(s) = self.sessao.as_mut() {
             s.alterado = true
