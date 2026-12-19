@@ -2,7 +2,7 @@
 
 ## Instalação
 
-- **Windows** — Abra o instalador `.exe` da versão para Windows e siga o assistente. O instalador inclui o WebView2 offline e não precisa de downloads adicionais nem de outro instalador no computador novo.
+- **Windows** — Abra o instalador `.exe` da versão para Windows e siga o assistente. O instalador é leve: se o computador já tiver o WebView2 (padrão no Windows 11 e em Windows 10 atualizado), não baixa nada; se faltar, baixa automaticamente o WebView2 pela internet durante a instalação.
 - **Mac** — Abra o `.dmg`, arraste o Sencia Clínica para Aplicativos e abra por lá. Se o sistema impedir a abertura da versão com assinatura local, confira a procedência do arquivo antes de usar **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**.
 
 Cada computador mantém seu próprio banco. Antes de inserir dados reais, ative o FileVault no Mac ou o BitLocker no Windows e teste a restauração com um cadastro fictício. O aplicativo não sincroniza o banco entre máquinas.
