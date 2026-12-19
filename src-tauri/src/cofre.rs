@@ -201,6 +201,32 @@ impl Cofre {
         self.sessao.as_mut().ok_or(BLOQUEADO)?.atividade = agora();
         Ok(())
     }
+    pub fn alterar_senha(&mut self, atual: &str, nova: &str) -> Resposta {
+        self.banco()?;
+        if nova.trim().chars().count() < 6 {
+            return Err("Use uma senha com pelo menos 6 caracteres.");
+        }
+        if nova.len() > 1024 {
+            return Err("A senha é muito longa.");
+        }
+        let arquivo = self.atual().join(CHAVES);
+        let sessao = self.sessao.as_mut().ok_or(BLOQUEADO)?;
+        match sessao.chaves.abrir(atual, false) {
+            Ok(chave) if chave.as_ref() == sessao.chave.as_ref() => {}
+            _ => return Err("Senha atual incorreta."),
+        }
+        if atual == nova {
+            return Err("Escolha uma senha diferente da atual.");
+        }
+        let anterior = sessao.chaves.clone();
+        sessao.chaves.redefinir(nova, &sessao.chave)?;
+        if let Err(e) = gravar(&arquivo, &sessao.chaves) {
+            sessao.chaves = anterior;
+            return Err(e);
+        }
+        sessao.alterado = true;
+        Ok(())
+    }
     pub fn conferir_senha(&self, senha: &str) -> Resposta {
         let sessao = self.sessao.as_ref().ok_or(BLOQUEADO)?;
         match sessao.chaves.abrir(senha, false) {
@@ -264,21 +290,44 @@ impl Cofre {
         });
         Ok(())
     }
+    fn pasta_copias(&self, raiz: &Path) -> PathBuf {
+        let nome = self
+            .raiz
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|nome| {
+                nome.chars()
+                    .map(|c| {
+                        if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
+                            c
+                        } else {
+                            '_'
+                        }
+                    })
+                    .collect::<String>()
+            })
+            .filter(|nome| !nome.is_empty())
+            .unwrap_or_else(|| "conta".into());
+        raiz.join("contas").join(nome)
+    }
     pub fn guardar(&mut self, pasta: Option<PathBuf>) -> Resposta {
-        let pasta = pasta
+        let raiz = pasta
             .or_else(|| self.destino.pasta.clone())
             .ok_or("Escolha primeiro uma pasta para as cópias.")?;
-        if !pasta.is_absolute() || pasta.starts_with(self.atual()) {
+        if !raiz.is_absolute() || raiz.starts_with(self.atual()) {
             return Err("Escolha uma pasta fora da área de dados do aplicativo.");
         }
+        let pasta = self.pasta_copias(&raiz);
         let sessao = self.sessao.as_mut().ok_or(BLOQUEADO)?;
-        if copiar(&sessao.db, &sessao.chave, &sessao.chaves, &pasta).is_err() {
+        if fs::create_dir_all(&pasta).is_err()
+            || copiar(&sessao.db, &sessao.chave, &sessao.chaves, &pasta).is_err()
+        {
             self.destino.falha = true;
             let _ = gravar(&self.raiz.join(PREFS), &self.destino);
             return Err(COPIA);
         }
         let destino = Destino {
-            pasta: Some(pasta),
+            pasta: Some(raiz),
             ultima: Some(agora()),
             falha: false,
         };
@@ -387,7 +436,7 @@ mod testes {
         assert!(consultar(c.banco().unwrap(), "SELECT sqlcipher_export('a')", vec![]).is_err());
         assert!(executar_sql(&mut c, &["PRAGMA foreign_keys=OFF"]).is_err());
         c.guardar(Some(destino.clone())).unwrap();
-        let copia = primeira(&destino);
+        let copia = primeira(&destino.join("contas").join("dispositivo"));
         executar_sql(&mut c, &["UPDATE pacientes SET nome='Depois' WHERE id=1"]).unwrap();
         assert!(c.restaurar(&copia, "errada", false).is_err());
         verificar_nome(&mut c, "Depois");
@@ -426,6 +475,57 @@ mod testes {
         assert!(outro.exists());
         assert_eq!(fs::read_dir(&raiz).unwrap().count(), 31);
         assert!(!raiz.join("sencia-0000000000-0000000000000000").exists());
+        fs::remove_dir_all(raiz).unwrap();
+    }
+
+    #[test]
+    fn separa_copias_por_conta_dentro_da_pasta_escolhida() {
+        let raiz = std::env::temp_dir().join(identificador());
+        let destino = raiz.join("copias");
+        fs::create_dir_all(&destino).unwrap();
+        let mut a = Cofre::novo(raiz.join("conta-a")).unwrap();
+        a.criar("senha-a").unwrap();
+        a.guardar(Some(destino.clone())).unwrap();
+        let mut b = Cofre::novo(raiz.join("conta-b")).unwrap();
+        b.criar("senha-b").unwrap();
+        b.guardar(Some(destino.clone())).unwrap();
+        assert_eq!(
+            fs::read_dir(destino.join("contas").join("conta-a"))
+                .unwrap()
+                .count(),
+            1
+        );
+        assert_eq!(
+            fs::read_dir(destino.join("contas").join("conta-b"))
+                .unwrap()
+                .count(),
+            1
+        );
+        assert_eq!(fs::read_dir(&destino).unwrap().count(), 1);
+        drop(a);
+        drop(b);
+        fs::remove_dir_all(raiz).unwrap();
+    }
+
+    #[test]
+    fn altera_senha_conferindo_atual_e_mantendo_recuperacao() {
+        let raiz = std::env::temp_dir().join(identificador());
+        let mut c = Cofre::novo(raiz.join("conta")).unwrap();
+        let codigo = c.criar("senha-antiga").unwrap();
+        assert!(
+            c.alterar_senha("errada", "senha-nova")
+                .unwrap_err()
+                .contains("incorreta")
+        );
+        assert!(c.alterar_senha("senha-antiga", "curta").is_err());
+        assert!(c.alterar_senha("senha-antiga", "senha-antiga").is_err());
+        c.alterar_senha("senha-antiga", "senha-nova").unwrap();
+        c.bloquear();
+        assert!(c.abrir("senha-antiga", None).is_err());
+        c.abrir("senha-nova", None).unwrap();
+        c.bloquear();
+        c.abrir(&codigo, Some("senha-recuperada")).unwrap();
+        drop(c);
         fs::remove_dir_all(raiz).unwrap();
     }
 }

@@ -336,6 +336,14 @@ impl Gerenciador {
         }
     }
 
+    pub fn alterar_senha(&mut self, atual: &str, nova: &str) -> Resposta {
+        self.ativa
+            .as_mut()
+            .map(|(_, c)| c)
+            .ok_or(BLOQUEADO)?
+            .alterar_senha(atual, nova)
+    }
+
     pub fn destino(&mut self) -> Resulta<cofre::Destino> {
         let cofre = self.ativa.as_mut().map(|(_, c)| c).ok_or(BLOQUEADO)?;
         cofre.banco()?;
@@ -547,8 +555,9 @@ mod testes {
         origem.criar("Origem", "origem", "senha-origem").unwrap();
         inserir_paciente(&mut origem, "Paciente restaurado");
         origem.guardar(Some(backup.clone())).unwrap();
+        let id_origem = origem.listar()[0].id.clone();
         drop(origem);
-        let copia = fs::read_dir(&backup)
+        let copia = fs::read_dir(backup.join("contas").join(id_origem))
             .unwrap()
             .next()
             .unwrap()

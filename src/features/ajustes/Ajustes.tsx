@@ -9,12 +9,120 @@ import {
   marcarErroCampo,
   marcarErroZod,
 } from "@/shared/ui/validacao";
-import { contaDados } from "@/shared/conta";
+import { alterarSenhaConta, contaDados } from "@/shared/conta";
 import { mensagem } from "@/features/pacientes/schema";
 import { carregarProfissional, salvarProfissional } from "./service";
 
 type Profissional = { nome: string; crp: string; tempo_bloqueio: number };
 type Conta = { id: string; nome: string; usuario: string };
+
+function SenhaAjustes() {
+  const [senhaAtual, definirSenhaAtual] = useState("");
+  const [nova, definirNova] = useState("");
+  const [confirmacao, definirConfirmacao] = useState("");
+  const [erro, avisar] = useState("");
+  const [salvo, confirmarSalvo] = useState(false);
+  const [ocupado, aguarde] = useState(false);
+
+  if (!isTauri()) return null;
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (ocupado) return;
+    const form = e.currentTarget;
+    limparErrosFormulario(form);
+    aguarde(true);
+    avisar("");
+    confirmarSalvo(false);
+    try {
+      const dados = alterarSenhaConta.parse({
+        senha_atual: senhaAtual,
+        nova,
+        confirmacao,
+      });
+      await invoke("alterar_senha", {
+        atual: dados.senha_atual,
+        nova: dados.nova,
+      });
+      definirSenhaAtual("");
+      definirNova("");
+      definirConfirmacao("");
+      confirmarSalvo(true);
+    } catch (error) {
+      if (!marcarErroZod(form, error)) {
+        const texto = typeof error === "string" ? error : "";
+        if (texto.includes("atual") || texto.includes("incorreta")) {
+          if (
+            !marcarErroCampo(form.querySelector('[name="senha_atual"]'), texto)
+          )
+            avisar(texto);
+        } else if (texto.includes("senha") || texto.includes("diferente")) {
+          if (!marcarErroCampo(form.querySelector('[name="nova"]'), texto))
+            avisar(texto);
+        } else {
+          avisar(mensagem(error));
+        }
+      }
+    } finally {
+      aguarde(false);
+    }
+  }
+
+  return (
+    <section className="painel base-config">
+      <h2>Alterar senha</h2>
+      <form className="grid gap-4" onSubmit={enviar} autoComplete="off">
+        <p>
+          O código de recuperação continua o mesmo. As cópias de segurança
+          feitas antes da troca continuam abrindo com a senha antiga ou com o
+          código de recuperação.
+        </p>
+        <label>
+          Senha atual
+          <Input
+            name="senha_atual"
+            type="password"
+            value={senhaAtual}
+            onChange={(e) => definirSenhaAtual(e.target.value)}
+            required
+            autoComplete="off"
+          />
+        </label>
+        <label>
+          Nova senha
+          <Input
+            name="nova"
+            type="password"
+            value={nova}
+            onChange={(e) => definirNova(e.target.value)}
+            required
+            autoComplete="new-password"
+          />
+        </label>
+        <label>
+          Confirme a nova senha
+          <Input
+            name="confirmacao"
+            type="password"
+            value={confirmacao}
+            onChange={(e) => definirConfirmacao(e.target.value)}
+            required
+            autoComplete="new-password"
+          />
+        </label>
+        {erro && (
+          <p role="alert" className="alerta">
+            {erro}
+          </p>
+        )}
+        {salvo && <p role="status">Senha alterada.</p>}
+        <Button className="primario" disabled={ocupado}>
+          {ocupado ? "Salvando…" : "Alterar senha"}
+        </Button>
+      </form>
+    </section>
+  );
+}
 
 function ContaAjustes() {
   const [conta, definir] = useState<Conta>();
@@ -177,6 +285,7 @@ function ContaAjustes() {
           <p role="status">Carregando conta…</p>
         )}
       </section>
+      <SenhaAjustes />
       {conta && (
         <section className="painel base-config conta-exclusao">
           <h2>Excluir conta</h2>

@@ -12,7 +12,7 @@ import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
 import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
-import { contaDados, nomeConta, usuarioConta } from "@/shared/conta";
+import { contaDados, nomeConta, novaSenha, usuarioConta } from "@/shared/conta";
 import { Input } from "@/shared/ui/form";
 import {
   limparErroCampo,
@@ -37,16 +37,6 @@ const destino = z.object({
 });
 type Destino = z.infer<typeof destino>;
 
-const novaSenha = z
-  .string()
-  .refine(
-    (s) => s.trim().length >= 6,
-    "Use uma senha com pelo menos 6 caracteres.",
-  )
-  .refine(
-    (s) => new TextEncoder().encode(s).length <= 1024,
-    "A senha é muito longa.",
-  );
 const segredo = z
   .string()
   .refine((s) => !!s.trim(), "Preencha a senha ou o código de recuperação.")
@@ -265,8 +255,9 @@ export function Seguranca() {
           "Escolha uma pasta local ou sincronizada para as cópias."}
       </p>
       <p>
-        O app mantém as 30 mais recentes. Uma cópia é feita ao encerrar e
-        diariamente durante o uso.
+        Cada conta mantém as 30 cópias mais recentes em uma subpasta própria
+        dentro da pasta escolhida. Uma cópia é feita ao encerrar e diariamente
+        durante o uso.
       </p>
       <Aviso texto={erro || (dados ? atraso(dados) : "")} />
       <div className="flex flex-wrap gap-3">

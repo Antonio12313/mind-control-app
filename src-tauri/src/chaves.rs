@@ -23,7 +23,7 @@ pub fn codigo() -> String {
         .join("-")
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Chaves {
     versao: u8,
@@ -31,7 +31,7 @@ pub struct Chaves {
     recuperacao: Protecao,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Protecao {
     sal: [u8; 16],

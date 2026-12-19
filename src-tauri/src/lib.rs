@@ -81,6 +81,13 @@ async fn atualizar_conta(banco: State<'_, Banco>, nome: String, usuario: String)
 }
 
 #[tauri::command]
+async fn alterar_senha(banco: State<'_, Banco>, atual: String, nova: String) -> Resposta {
+    let atual = Zeroizing::new(atual);
+    let nova = Zeroizing::new(nova);
+    acessar(&banco)?.alterar_senha(atual.as_str(), nova.as_str())
+}
+
+#[tauri::command]
 async fn excluir_conta(banco: State<'_, Banco>, confirmacao: String, senha: String) -> Resposta {
     let senha = Zeroizing::new(senha);
     acessar(&banco)?.excluir_conta(&confirmacao, senha.as_str())
@@ -324,6 +331,7 @@ pub fn run() {
             conta_atual,
             atualizar_conta,
             excluir_conta,
+            alterar_senha,
             atividade,
             tempo_bloqueio,
             consultar,
