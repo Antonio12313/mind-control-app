@@ -729,12 +729,27 @@ form {
 }
 .campo-data > button {
   position: absolute;
-  right: 4px;
-  top: 7px;
-  width: 38px;
-  height: 38px;
-  min-height: 38px;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
+  border: 0;
+  background: transparent;
+}
+.campo-data > button:hover {
+  background: var(--selecao);
+  color: var(--marca);
+}
+.campo-data > button svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 .campo-data > input {
   padding-right: 44px;
