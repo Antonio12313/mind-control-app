@@ -201,10 +201,7 @@ function Resumo({
             </header>
           )}
           {itens.map((l) => {
-            const paciente = l.paciente
-              ? d.pacientes.find((p) => p.id === l.paciente)
-              : undefined;
-            const ehConvenio = paciente?.tipo === "Convênio";
+            const ehConvenio = l.convenio_id !== null;
             return (
               <div key={l.id} className="cobranca">
                 <label className="cobranca-check">
@@ -227,7 +224,7 @@ function Resumo({
                         <span className="etiqueta-convenio">
                           {oculto
                             ? "Convênio"
-                            : (paciente?.convenio_nome ?? "Convênio")}
+                            : (l.convenio_nome ?? "Convênio")}
                         </span>
                       )}
                     </span>
@@ -278,11 +275,7 @@ function Lancamentos({
   filtros,
   definir,
 }: Props & { filtros: Filtros; definir: (f: Filtros) => void }) {
-  const lista = filtrar(
-    resumo(d, periodo, escopo, hoje).lista,
-    filtros,
-    d.pacientes,
-  );
+  const lista = filtrar(resumo(d, periodo, escopo, hoje).lista, filtros);
   function filtro(
     k: keyof Filtros,
     rotulo: string,
@@ -353,10 +346,7 @@ function Lancamentos({
         </p>
       )}
       {lista.map((l) => {
-        const paciente = l.paciente
-          ? d.pacientes.find((p) => p.id === l.paciente)
-          : undefined;
-        const ehConvenio = paciente?.tipo === "Convênio";
+        const ehConvenio = l.convenio_id !== null;
         return (
           <div key={l.id} className="cobranca">
             <div>
@@ -364,9 +354,7 @@ function Lancamentos({
                 <b>{oculto ? "••••" : l.descricao}</b>
                 {ehConvenio && (
                   <span className="etiqueta-convenio">
-                    {oculto
-                      ? "Convênio"
-                      : (paciente?.convenio_nome ?? "Convênio")}
+                    {oculto ? "Convênio" : (l.convenio_nome ?? "Convênio")}
                   </span>
                 )}
               </div>

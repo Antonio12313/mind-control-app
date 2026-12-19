@@ -3,6 +3,7 @@ import wasm from "sql.js/dist/sql-wasm.wasm?url";
 import inicial from "../../src-tauri/migrations/001_inicial.sql?raw";
 import configuracoes from "../../src-tauri/migrations/002_configuracoes.sql?raw";
 import convenios from "../../src-tauri/migrations/003_convenios.sql?raw";
+import lancamentosConvenio from "../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
 import { instalarBanco, type Parametro } from "@/shared/db";
 import { dia, local } from "@/shared/datas";
 
@@ -13,6 +14,7 @@ export async function prepararNavegador() {
   db.run(inicial);
   db.run(configuracoes);
   db.run(convenios);
+  db.run(lancamentosConvenio);
 
   instalarBanco({
     async consultar<T>(sql: string, params: Parametro[] = []) {

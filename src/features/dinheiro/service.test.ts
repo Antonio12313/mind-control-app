@@ -249,16 +249,29 @@ it("identifica e filtra lançamentos de convênio", async () => {
     { tipo: "Novo lançamento" },
     { ...receita, paciente: 2, vencimento: "" },
   );
+  await executarTransacao([
+    {
+      sql: "UPDATE lancamentos SET convenio_id=1 WHERE paciente=1",
+      params: [],
+    },
+    {
+      sql: "UPDATE pacientes SET tipo='Particular', convenio_id=NULL, convenio_nome=NULL WHERE id=1",
+      params: [],
+    },
+  ]);
+  d = await carregar(periodo);
   const r = resumo(d, periodo, "Consultório", data);
   expect(r.abertasConvenio).toHaveLength(1);
   expect(r.abertasConvenio[0]).toMatchObject({
     paciente: 1,
     vencimento: null,
+    convenio_id: 1,
+    convenio_nome: "Bradesco",
   });
-  expect(
-    filtrar(d.lancamentos, { convenio: "sim" }, d.pacientes),
-  ).toMatchObject([{ paciente: 1 }]);
-  expect(
-    filtrar(d.lancamentos, { convenio: "nao" }, d.pacientes),
-  ).toMatchObject([{ paciente: 2 }]);
+  expect(filtrar(d.lancamentos, { convenio: "sim" })).toMatchObject([
+    { paciente: 1, convenio_nome: "Bradesco" },
+  ]);
+  expect(filtrar(d.lancamentos, { convenio: "nao" })).toMatchObject([
+    { paciente: 2, convenio_id: null },
+  ]);
 });

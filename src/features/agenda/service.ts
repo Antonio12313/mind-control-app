@@ -252,7 +252,7 @@ export async function concluir(
     const pago = p.status === "Pago" ? p : null;
     comandos.push(
       sql(
-        `INSERT INTO lancamentos(natureza,categoria,paciente,sessao,descricao,valor,competencia,status,conta,vencimento,pago_em,forma,recebido_como) VALUES('Receita',1,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(sessao) DO UPDATE SET paciente=excluded.paciente,descricao=excluded.descricao,valor=excluded.valor,competencia=excluded.competencia,status=excluded.status,conta=excluded.conta,vencimento=excluded.vencimento,pago_em=excluded.pago_em,forma=excluded.forma,recebido_como=excluded.recebido_como,documento_emitido=0,${carimbo}`,
+        `INSERT INTO lancamentos(natureza,categoria,paciente,sessao,descricao,valor,competencia,status,conta,vencimento,pago_em,forma,recebido_como,convenio_id) VALUES('Receita',1,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(sessao) DO UPDATE SET paciente=excluded.paciente,descricao=excluded.descricao,valor=excluded.valor,competencia=excluded.competencia,status=excluded.status,conta=excluded.conta,vencimento=excluded.vencimento,pago_em=excluded.pago_em,forma=excluded.forma,recebido_como=excluded.recebido_como,convenio_id=excluded.convenio_id,documento_emitido=0,${carimbo}`,
         s.paciente,
         chave,
         descricao(dados),
@@ -264,6 +264,7 @@ export async function concluir(
         pago?.data ?? null,
         pago?.forma ?? null,
         pago?.origem ?? null,
+        convenio?.id ?? null,
       ),
     );
   }

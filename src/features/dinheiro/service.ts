@@ -15,15 +15,8 @@ export async function carregar(periodo: string) {
   await repo.gerarFixas(s.periodo.parse(periodo));
   return repo.ler();
 }
-export function filtrar(
-  lista: Lancamento[],
-  filtros: Filtros,
-  pacientes: Dados["pacientes"] = [],
-) {
+export function filtrar(lista: Lancamento[], filtros: Filtros) {
   const f = s.filtros.parse(filtros);
-  const convenio = new Set(
-    pacientes.filter((p) => p.tipo === "Convênio").map((p) => p.id),
-  );
   const campos = [
     "natureza",
     "status",
@@ -32,10 +25,11 @@ export function filtrar(
     "forma",
   ] as const;
   return lista.filter((l) => {
-    if (f.convenio !== undefined) {
-      const ehConvenio = l.paciente !== null && convenio.has(l.paciente);
-      if (ehConvenio !== (f.convenio === "sim")) return false;
-    }
+    if (
+      f.convenio !== undefined &&
+      (l.convenio_id !== null) !== (f.convenio === "sim")
+    )
+      return false;
     return campos.every((k) => f[k] === undefined || f[k] === l[k]);
   });
 }
@@ -67,12 +61,7 @@ export function resumo(
     .filter((l) => l.status === "Pendente" && l.natureza === "Receita")
     .sort((a, b) => (a.vencimento ?? "z").localeCompare(b.vencimento ?? "z"));
   const vencidas = abertas.filter((l) => l.vencimento && l.vencimento < hoje);
-  const idsPacientesConvenio = new Set(
-    d.pacientes.filter((p) => p.tipo === "Convênio").map((p) => p.id),
-  );
-  const abertasConvenio = abertas.filter(
-    (l) => l.paciente !== null && idsPacientesConvenio.has(l.paciente),
-  );
+  const abertasConvenio = abertas.filter((l) => l.convenio_id !== null);
   const cartao = d.parcelas.filter(
     (p) => !p.pessoa && ids.has(p.categoria) && noMes(p.paga_em, periodo),
   );

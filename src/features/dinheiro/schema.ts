@@ -145,14 +145,14 @@ export type Paciente = {
   responsavel_nome: string | null;
   responsavel_cpf: string | null;
   arquivado_em: string | null;
-  tipo: string;
-  convenio_nome: string | null;
 };
 export type Lancamento = z.output<typeof lancamento> & {
   id: number;
   sessao: number | null;
   recorrencia: number | null;
   documento_emitido: number;
+  convenio_id: number | null;
+  convenio_nome: string | null;
 };
 export type Parcela = {
   id: number;

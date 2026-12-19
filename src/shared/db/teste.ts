@@ -4,11 +4,18 @@ import { instalarBanco } from "./index";
 import schema from "../../../src-tauri/migrations/001_inicial.sql?raw";
 import config from "../../../src-tauri/migrations/002_configuracoes.sql?raw";
 import convenios from "../../../src-tauri/migrations/003_convenios.sql?raw";
+import lancamentosConvenio from "../../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
 export function bancoTeste() {
   let db: DatabaseSync;
   beforeEach(() => {
     db = new DatabaseSync(":memory:");
-    db.exec("PRAGMA foreign_keys=ON;" + schema + config + convenios);
+    db.exec(
+      "PRAGMA foreign_keys=ON;" +
+        schema +
+        config +
+        convenios +
+        lancamentosConvenio,
+    );
     instalarBanco({
       async consultar(sql, params) {
         return db.prepare(sql).all(...params);

@@ -134,12 +134,33 @@ it("calcula sessões e valor do convênio arredondando para cima", async () => {
       status: "Pendente",
       vencimento: null,
       pago_em: null,
+      paciente: 10,
+      convenio_id: 10,
     },
     {
       valor: 2600,
       status: "Pendente",
       vencimento: null,
       pago_em: null,
+      paciente: 10,
+      convenio_id: 10,
     },
   ]);
+  await executarTransacao([
+    comando(
+      "UPDATE pacientes SET tipo='Particular', convenio_id=NULL, convenio_nome=NULL, valor_sessao=25000 WHERE id=10",
+    ),
+  ]);
+  expect(await lancamentos()).toMatchObject([
+    { paciente: 10, convenio_id: 10 },
+    { paciente: 10, convenio_id: 10 },
+  ]);
+  await agendar({
+    ...base,
+    paciente: 10,
+    data: "2026-12-17",
+    duracao: 60,
+    valor: null,
+  });
+  expect((await sessao(4)).valor).toBe(25000);
 });
