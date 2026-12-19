@@ -36,6 +36,7 @@ export function BuscaPaciente({
   return (
     <Painel titulo="Buscar paciente" fechar={fechar}>
       <input
+        data-autofocus
         autoFocus
         type="search"
         aria-label="Nome ou CPF do paciente"

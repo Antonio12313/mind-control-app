@@ -38,7 +38,7 @@ aside {
 }
 main {
   overflow: auto;
-  padding: clamp(24px, 3vw, 48px) clamp(24px, 3.6vw, 64px) 60px;
+  padding: clamp(24px, 3vw, 48px) clamp(24px, 3.6vw, 64px) 120px;
   scroll-padding-top: 190px;
 }
 main > * {
@@ -298,6 +298,9 @@ small svg,
 .nome {
   font-size: 21px;
   display: block;
+  padding: 3px 7px;
+  margin: -3px -7px;
+  border-radius: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -351,12 +354,14 @@ small svg,
 }
 .linha {
   width: 100%;
+  box-sizing: border-box;
   justify-content: flex-start;
-  border-radius: 0;
+  border-radius: 8px;
   text-align: left;
-  padding: 16px 0;
+  padding: 14px 12px;
   font-weight: 450;
   gap: 12px;
+  transition: background-color 0.15s ease;
 }
 .linha + .linha,
 .registro + .registro,
@@ -468,6 +473,16 @@ details[open] summary svg:last-child {
 }
 details.painel {
   padding-block: 14px;
+}
+.registro .link {
+  padding: 5px 8px;
+  margin: -5px -8px;
+  border-radius: 6px;
+}
+.acoes .link {
+  padding: 5px 8px;
+  margin: -5px -8px;
+  border-radius: 6px;
 }
 .registro {
   display: grid;
@@ -594,18 +609,11 @@ select {
 }
 select {
   appearance: none;
-  padding-block: 8px;
-  padding-right: 36px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--suave) 50%),
-    linear-gradient(135deg, var(--suave) 50%, transparent 50%);
-  background-position:
-    calc(100% - 19px) calc(50% - 2px),
-    calc(100% - 14px) calc(50% - 2px);
-  background-size:
-    5px 5px,
-    5px 5px;
+  padding: 0 38px 0 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238f8178' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
 }
 textarea {
   min-height: 88px;
@@ -707,13 +715,18 @@ form {
   height: 34px;
   min-height: 34px;
 }
-dialog.calendario {
-  margin: auto;
-  inset: 0;
-  width: 320px;
-  height: auto;
+.calendario {
+  z-index: 120;
+  width: min(320px, calc(100vw - 32px));
   padding: 18px;
+  border: 1px solid var(--borda);
   border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: 0 12px 32px #00000026;
+}
+.calendario header {
+  margin-bottom: 12px;
 }
 .calendario button {
   padding: 0 6px;
@@ -807,6 +820,9 @@ input[type="radio"] {
   margin-bottom: 12px;
 }
 .aviso-privacidade {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -879,4 +895,27 @@ input[type="radio"] {
     max-height: none;
     overflow: visible;
   }
+}
+
+main h1:focus,
+main h1:focus-visible {
+  outline: none;
+}
+.campo-invalido,
+input.campo-invalido:hover,
+textarea.campo-invalido:hover,
+select.campo-invalido:hover,
+.select-trigger.campo-invalido,
+.select-trigger.campo-invalido:hover {
+  border-color: var(--alerta) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--alerta) 8%,
+    var(--superficie)
+  ) !important;
+  box-shadow: 0 0 0 1px var(--alerta);
+}
+.campo-invalido:focus-visible,
+.select-trigger.campo-invalido:focus-visible {
+  outline-color: var(--alerta);
 }

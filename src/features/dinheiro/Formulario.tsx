@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CampoData } from "@/shared/ui/CampoData";
 import { CampoMoeda } from "@/shared/ui/campos";
 import { Painel } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import { dois, local, mes, titulo } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import {
@@ -16,12 +17,8 @@ import {
 import { gravar, sugerir, soma, type Acao } from "./service";
 
 type Opcoes = { id: number; nome: string }[];
-function OpcoesLista({ lista }: { lista: Opcoes }) {
-  return lista.map((item) => (
-    <option key={item.id} value={item.id}>
-      {item.nome}
-    </option>
-  ));
+function paraOpcoes(lista: Opcoes) {
+  return lista.map((item) => ({ valor: String(item.id), rotulo: item.nome }));
 }
 function Data({
   rotulo,
@@ -92,10 +89,17 @@ function Conta({
   return (
     <label>
       {rotulo}
-      <select required name={nome} defaultValue={valor ?? ""}>
-        <option value="">Escolha uma conta</option>
-        <OpcoesLista lista={dados.contas} />
-      </select>
+      <Select
+        nome={nome}
+        rotuloAcessivel={rotulo}
+        obrigatorio
+        inicial={valor !== undefined ? String(valor) : ""}
+        placeholder="Escolha uma conta"
+        opcoes={[
+          { valor: "", rotulo: "Escolha uma conta" },
+          ...paraOpcoes(dados.contas),
+        ]}
+      />
     </label>
   );
 }
@@ -120,16 +124,23 @@ function Categoria({
   return (
     <label>
       Categoria
-      <select name="categoria" required defaultValue={valor ?? ""}>
-        <option value="">Escolha uma categoria</option>
-        {categorias.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nome}
-            {escopo === "Tudo" ? " · " + c.escopo : ""}
-            {!natureza ? " · " + c.natureza : ""}
-          </option>
-        ))}
-      </select>
+      <Select
+        nome="categoria"
+        rotuloAcessivel="Categoria"
+        obrigatorio
+        inicial={valor !== undefined ? String(valor) : ""}
+        placeholder="Escolha uma categoria"
+        opcoes={[
+          { valor: "", rotulo: "Escolha uma categoria" },
+          ...categorias.map((c) => ({
+            valor: String(c.id),
+            rotulo:
+              c.nome +
+              (escopo === "Tudo" ? " · " + c.escopo : "") +
+              (!natureza ? " · " + c.natureza : ""),
+          })),
+        ]}
+      />
     </label>
   );
 }
@@ -149,28 +160,29 @@ function Pagamento({
     <>
       <label>
         Conta
-        <select
-          required={pago}
-          name="conta"
-          value={conta || ""}
-          onChange={(e) => mudar(Number(e.target.value))}
-        >
-          <option value="">Escolha uma conta</option>
-          <OpcoesLista lista={d.contas} />
-        </select>
+        <Select
+          nome="conta"
+          rotuloAcessivel="Conta"
+          obrigatorio={pago}
+          valor={conta ? String(conta) : ""}
+          aoMudar={(v) => mudar(Number(v))}
+          placeholder="Escolha uma conta"
+          opcoes={[
+            { valor: "", rotulo: "Escolha uma conta" },
+            ...paraOpcoes(d.contas),
+          ]}
+        />
       </label>
       <label>
         Forma de pagamento
-        <select
-          name="forma"
-          required={pago && origem}
-          defaultValue={l?.forma ?? ""}
-        >
-          <option value="">Escolha a forma</option>
-          {formas.map((f) => (
-            <option key={f}>{f}</option>
-          ))}
-        </select>
+        <Select
+          nome="forma"
+          rotuloAcessivel="Forma de pagamento"
+          obrigatorio={pago && origem}
+          inicial={l?.forma ?? ""}
+          placeholder="Escolha a forma"
+          opcoes={[{ valor: "", rotulo: "Escolha a forma" }, ...formas]}
+        />
       </label>
       {pago && (
         <>
@@ -182,20 +194,18 @@ function Pagamento({
           {origem && (
             <label>
               Recebido como
-              <select
+              <Select
                 key={conta}
-                required
-                name="recebido_como"
-                defaultValue={
+                nome="recebido_como"
+                rotuloAcessivel="Recebido como"
+                obrigatorio
+                inicial={
                   l?.conta === conta && l.recebido_como
                     ? l.recebido_como
                     : sugerir(d.contas, conta)
                 }
-              >
-                {origens.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+                opcoes={[...origens]}
+              />
             </label>
           )}
         </>
@@ -230,16 +240,13 @@ function Lancar({
       <fieldset disabled={!!l?.sessao} className="grid gap-3">
         <label>
           Natureza
-          <select
-            name="natureza"
-            value={natureza}
-            onChange={(e) =>
-              mudarNatureza(e.target.value as Lancamento["natureza"])
-            }
-          >
-            <option>Receita</option>
-            <option>Despesa</option>
-          </select>
+          <Select
+            nome="natureza"
+            rotuloAcessivel="Natureza"
+            valor={natureza}
+            aoMudar={(v) => mudarNatureza(v as Lancamento["natureza"])}
+            opcoes={["Receita", "Despesa"]}
+          />
         </label>
         <Categoria
           key={natureza}
@@ -256,16 +263,19 @@ function Lancar({
         />
         <label>
           Paciente (opcional)
-          <select
-            name="paciente"
-            value={p || ""}
-            onChange={(e) => mudarPaciente(Number(e.target.value))}
-          >
-            <option value="">Nenhum</option>
-            <OpcoesLista
-              lista={d.pacientes.filter((i) => !i.arquivado_em || i.id === p)}
-            />
-          </select>
+          <Select
+            nome="paciente"
+            rotuloAcessivel="Paciente (opcional)"
+            valor={p ? String(p) : ""}
+            aoMudar={(v) => mudarPaciente(Number(v))}
+            placeholder="Nenhum"
+            opcoes={[
+              { valor: "", rotulo: "Nenhum" },
+              ...paraOpcoes(
+                d.pacientes.filter((i) => !i.arquivado_em || i.id === p),
+              ),
+            ]}
+          />
         </label>
       </fieldset>
       <Descricao valor={l?.descricao} />
@@ -277,15 +287,15 @@ function Lancar({
       />
       <label>
         Situação
-        <select
-          name="status"
-          value={status}
-          onChange={(e) => mudarStatus(e.target.value as Lancamento["status"])}
-        >
-          <option>Pendente</option>
-          <option>Pago</option>
-          {!l?.sessao && <option>Cancelado</option>}
-        </select>
+        <Select
+          nome="status"
+          rotuloAcessivel="Situação"
+          valor={status}
+          aoMudar={(v) => mudarStatus(v as Lancamento["status"])}
+          opcoes={
+            l?.sessao ? ["Pendente", "Pago"] : ["Pendente", "Pago", "Cancelado"]
+          }
+        />
       </label>
       <Pagamento
         d={d}
@@ -332,11 +342,12 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
           {nome(conta?.nome)}
           <label>
             Tipo de conta
-            <select name="tipo" defaultValue={conta?.tipo}>
-              <option>Pessoal</option>
-              <option>CNPJ</option>
-              <option>Dinheiro</option>
-            </select>
+            <Select
+              nome="tipo"
+              rotuloAcessivel="Tipo de conta"
+              inicial={conta?.tipo ?? "Pessoal"}
+              opcoes={["Pessoal", "CNPJ", "Dinheiro"]}
+            />
           </label>
           <Valor
             nome="saldo_inicial"
@@ -367,27 +378,34 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
           {nome(categoria?.nome)}
           <label>
             Natureza
-            <select
-              name="natureza"
-              defaultValue={categoria?.natureza ?? "Despesa"}
-            >
-              <option>Receita</option>
-              <option>Despesa</option>
-            </select>
+            <Select
+              nome="natureza"
+              rotuloAcessivel="Natureza"
+              inicial={categoria?.natureza ?? "Despesa"}
+              opcoes={["Receita", "Despesa"]}
+            />
           </label>
           <label>
             Escopo
-            <select name="escopo" defaultValue={categoria?.escopo ?? escopo}>
-              <option>Consultório</option>
-              <option>Pessoal</option>
-            </select>
+            <Select
+              nome="escopo"
+              rotuloAcessivel="Escopo"
+              inicial={categoria?.escopo ?? (escopo === "Tudo" ? "" : escopo)}
+              placeholder="Escolha o escopo"
+              opcoes={["Consultório", "Pessoal"]}
+            />
           </label>
           <label>
             Situação
-            <select name="ativa" defaultValue={categoria?.ativa ?? 1}>
-              <option value="1">Ativa</option>
-              <option value="0">Inativa</option>
-            </select>
+            <Select
+              nome="ativa"
+              rotuloAcessivel="Situação"
+              inicial={String(categoria?.ativa ?? 1)}
+              opcoes={[
+                { valor: "1", rotulo: "Ativa" },
+                { valor: "0", rotulo: "Inativa" },
+              ]}
+            />
           </label>
         </>
       );
@@ -407,16 +425,26 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
         <>
           <label>
             Cartão
-            <select name="cartao" required>
-              <OpcoesLista lista={d.cartoes} />
-            </select>
+            <Select
+              nome="cartao"
+              rotuloAcessivel="Cartão"
+              obrigatorio
+              inicial={d.cartoes[0] ? String(d.cartoes[0].id) : ""}
+              opcoes={paraOpcoes(d.cartoes)}
+            />
           </label>
           <label>
             De quem é a compra?
-            <select name="pessoa">
-              <option value="">Minha</option>
-              <OpcoesLista lista={d.pessoas} />
-            </select>
+            <Select
+              nome="pessoa"
+              rotuloAcessivel="De quem é a compra?"
+              inicial=""
+              placeholder="Minha"
+              opcoes={[
+                { valor: "", rotulo: "Minha" },
+                ...paraOpcoes(d.pessoas),
+              ]}
+            />
           </label>
           <Descricao />
           <Data nome="data" rotulo="Data original da compra" />

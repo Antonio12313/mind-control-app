@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CircleAlert, ChevronDown } from "lucide-react";
 import { dataBr, titulo } from "@/shared/datas";
 import { Novo } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import type { Dados, Escopo } from "./schema";
 import {
   alternarFixa,
@@ -177,14 +178,17 @@ export function Reembolsos({
       </header>
       <label>
         Pessoa
-        <select value={pessoa} onChange={(e) => trocar(Number(e.target.value))}>
-          <option value="0">Todas neste mês</option>
-          {d.pessoas.map((p) => (
-            <option key={p.id} value={p.id}>
-              {oculto ? "Pessoa" : p.nome}
-            </option>
-          ))}
-        </select>
+        <Select
+          valor={String(pessoa)}
+          aoMudar={(v) => trocar(Number(v))}
+          opcoes={[
+            { valor: "0", rotulo: "Todas neste mês" },
+            ...d.pessoas.map((p) => ({
+              valor: String(p.id),
+              rotulo: oculto ? "Pessoa" : p.nome,
+            })),
+          ]}
+        />
       </label>
       {!!pessoa && (
         <div className="painel mt-4">

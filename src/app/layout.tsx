@@ -59,6 +59,9 @@ export function Layout({
       ativo = false;
     };
   }, []);
+  useEffect(() => {
+    document.documentElement.dataset.tema = temas[tema];
+  }, [tema]);
   function mudarTema() {
     const proximo = (tema + 1) % temas.length;
     setTema(proximo);

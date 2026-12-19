@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { CircleAlert, LockKeyhole, Printer } from "lucide-react";
 import { dataBr, hora, local } from "@/shared/datas";
+import { Select } from "@/shared/ui/select";
 import "./base.css";
 
 const contaSchema = z.object({
@@ -553,17 +554,16 @@ export function Base({
             {!criar && contas.length > 0 && (
               <label>
                 Conta
-                <select
-                  value={conta}
-                  onChange={(e) => escolher(e.target.value)}
-                  required
-                >
-                  {contas.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome} (@{c.usuario})
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  valor={conta}
+                  aoMudar={escolher}
+                  obrigatorio
+                  opcoes={contas.map((c) => ({
+                    valor: c.id,
+                    rotulo: `${c.nome} (@${c.usuario})`,
+                  }))}
+                  rotuloAcessivel="Conta"
+                />
               </label>
             )}
             {criar && (

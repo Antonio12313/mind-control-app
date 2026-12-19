@@ -17,12 +17,16 @@
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
+    "@radix-ui/react-popover": "^1.4.1",
+    "@radix-ui/react-select": "^2.5.1",
     "@radix-ui/react-separator": "^1.2.3",
     "@tauri-apps/api": "^2",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
     "lucide-react": "^1.91.0",
     "pdf-lib": "^1.17.1",
     "react": "^19.1.0",
+    "react-day-picker": "^10.0.3",
     "react-dom": "^19.1.0",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"

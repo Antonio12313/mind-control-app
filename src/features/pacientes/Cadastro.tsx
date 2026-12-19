@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
+import { Select } from "@/shared/ui/select";
 import {
   CampoCPF,
   CampoMoeda,
@@ -111,18 +112,16 @@ export function EditorPaciente({
         <div className="grid grid-cols-2 gap-3">
           <label>
             Tipo
-            <select
-              name="tipo"
-              value={tipo}
-              onChange={(e) =>
-                alterar(
-                  e.target.value === "Particular" ? "Particular" : "Convênio",
-                )
-              }
-            >
-              <option>Particular</option>
-              <option>Convênio</option>
-            </select>
+            <Select
+              nome="tipo"
+              valor={tipo}
+              aoMudar={(v) => {
+                alterar(v === "Particular" ? "Particular" : "Convênio");
+                definirSujo(true);
+              }}
+              opcoes={["Particular", "Convênio"]}
+              rotuloAcessivel="Tipo"
+            />
           </label>
           <CampoMoeda
             nome="valor_sessao"

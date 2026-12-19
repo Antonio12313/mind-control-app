@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { PainelAmplo } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import { dataBr, idade, local } from "@/shared/datas";
 import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
@@ -265,8 +266,7 @@ export function EditorAnamnese({
               {estadoRascunho === "falha" && (
                 <TriangleAlert aria-hidden="true" />
               )}
-              {status ||
-                "Rascunho automático · Ctrl ou ⌘ + Enter salva a anamnese."}
+              {status || "Rascunho automático · Ctrl/⌘ + Enter salva."}
             </small>
             <Erro texto={erro} />
           </div>
@@ -349,16 +349,15 @@ export function EditorAnamnese({
           <h3 className="anam-subtitulo">Dados pessoais e sociodemográficos</h3>
           <div className="anam-grade-identificacao">
             <Campo rotulo={rotulos.genero} className="anam-col-2">
-              <select
-                value={a.genero}
-                onChange={(e) => alterar({ genero: e.target.value })}
-              >
-                {opcoesGenero.map((v) => (
-                  <option key={v} value={v}>
-                    {v || "Não informado"}
-                  </option>
-                ))}
-              </select>
+              <Select
+                valor={a.genero}
+                aoMudar={(v) => alterar({ genero: v })}
+                opcoes={opcoesGenero.map((v) => ({
+                  valor: v,
+                  rotulo: v || "Não informado",
+                }))}
+                rotuloAcessivel={rotulos.genero}
+              />
             </Campo>
             <Campo rotulo={rotulos.ocupacao} className="anam-col-4">
               <input
@@ -369,16 +368,15 @@ export function EditorAnamnese({
             </Campo>
             {seletores.map((k) => (
               <Campo key={k} rotulo={rotulos[k]} className="anam-col-2">
-                <select
-                  value={a[k]}
-                  onChange={(e) => alterar({ [k]: e.target.value })}
-                >
-                  {opcoes[k].map((v) => (
-                    <option key={v} value={v}>
-                      {v || "Não informado"}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  valor={a[k]}
+                  aoMudar={(v) => alterar({ [k]: v })}
+                  opcoes={opcoes[k].map((v) => ({
+                    valor: v,
+                    rotulo: v || "Não informado",
+                  }))}
+                  rotuloAcessivel={rotulos[k]}
+                />
               </Campo>
             ))}
           </div>

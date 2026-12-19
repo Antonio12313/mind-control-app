@@ -1,6 +1,10 @@
-import { useState, useRef, useEffect } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { dataBr, dataIso, local, mes, dia, titulo } from "@/shared/datas";
+import { useEffect, useRef, useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
+import { CalendarDays } from "lucide-react";
+import { dataBr, dataIso, local, mes } from "@/shared/datas";
+import { Calendar } from "./calendar";
+
+const emData = (iso: string) => new Date(iso + "T12:00:00");
 
 export function CampoData({
   value,
@@ -15,25 +19,36 @@ export function CampoData({
 }) {
   const [parcial, set] = useState("");
   const [periodo, mudar] = useState(mes(value || local()));
-  const popup = useRef<HTMLDialogElement>(null);
+  const [aberto, definirAberto] = useState(false);
+  const [portal, definirPortal] = useState<HTMLElement>();
+  const raiz = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const anterior = useRef(value);
   useEffect(() => {
     if (value && value !== anterior.current) {
       set("");
+      mudar(mes(value));
       input.current?.setCustomValidity("");
     }
     anterior.current = value;
   }, [value]);
-  const primeiro = periodo + "-01";
   function escolher(iso: string) {
     onChange(iso);
     set("");
     input.current?.setCustomValidity("");
-    popup.current?.close();
+    definirAberto(false);
+  }
+  function abrir(proximo: boolean) {
+    if (proximo) {
+      mudar(mes(value || local()));
+      definirPortal(
+        raiz.current?.closest<HTMLElement>("dialog[open]") ?? undefined,
+      );
+    }
+    definirAberto(proximo);
   }
   return (
-    <span className="campo-data">
+    <span className="campo-data" ref={raiz}>
       <input
         ref={input}
         placeholder="DD/MM/AAAA"
@@ -57,72 +72,45 @@ export function CampoData({
         }}
       />
       {name && <input type="hidden" name={name} value={value} />}
-      <button
-        type="button"
-        aria-label="Escolher data"
-        onClick={() => {
-          mudar(mes(value || local()));
-          popup.current?.showModal();
-        }}
-      >
-        <CalendarDays />
-      </button>
-      <dialog className="calendario" ref={popup} aria-label="Calendário">
-        <header>
-          <button
-            type="button"
-            aria-label="Voltar mês"
-            onClick={() => mudar(mes(periodo, -1))}
-          >
-            <ChevronLeft />
+      <Popover.Root open={aberto} onOpenChange={abrir}>
+        <Popover.Trigger asChild>
+          <button type="button" aria-label="Escolher data">
+            <CalendarDays />
           </button>
-          {titulo(primeiro, { month: "long", year: "numeric" })}
-          <button
-            type="button"
-            aria-label="Avançar mês"
-            onClick={() => mudar(mes(periodo, 1))}
+        </Popover.Trigger>
+        <Popover.Portal container={portal}>
+          <Popover.Content
+            className="calendario"
+            align="end"
+            sideOffset={8}
+            collisionPadding={12}
+            aria-label="Calendário"
           >
-            <ChevronRight />
-          </button>
-        </header>
-        <span className="grid grid-cols-7 text-center">
-          {"DSTQQSS".split("").map((d, i) => (
-            <small key={i}>{d}</small>
-          ))}
-          {Array.from({ length: 31 }, (_, i) => dia(primeiro, i))
-            .filter((d) => d.startsWith(periodo))
-            .map((d, i) => (
+            <Calendar
+              mode="single"
+              required
+              selected={value ? emData(value) : undefined}
+              month={emData(periodo + "-01")}
+              onMonthChange={(d) => mudar(mes(local(d)))}
+              onSelect={(d) => {
+                if (d) escolher(local(d));
+              }}
+            />
+            <span className="par">
               <button
-                key={d}
                 type="button"
-                style={
-                  i
-                    ? {}
-                    : {
-                        gridColumnStart:
-                          new Date(primeiro + "T12:00").getDay() + 1,
-                      }
-                }
-                className={d === value ? "primario" : ""}
-                onClick={() => escolher(d)}
+                className="link"
+                onClick={() => escolher(local())}
               >
-                {i + 1}
+                Hoje
               </button>
-            ))}
-        </span>
-        <span className="par">
-          <button
-            type="button"
-            className="link"
-            onClick={() => escolher(local())}
-          >
-            Hoje
-          </button>
-          <button type="button" onClick={() => popup.current?.close()}>
-            Fechar
-          </button>
-        </span>
-      </dialog>
+              <button type="button" onClick={() => definirAberto(false)}>
+                Fechar
+              </button>
+            </span>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
     </span>
   );
 }

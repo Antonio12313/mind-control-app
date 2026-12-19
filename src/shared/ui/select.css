@@ -1,0 +1,124 @@
+.select-raiz {
+  display: block;
+  width: 100%;
+}
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  margin: 5px 0;
+  padding: 0 12px 0 11px;
+  border: 1px solid var(--borda-controle);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.select-trigger:hover {
+  color: var(--tinta);
+  background: var(--superficie);
+  border-color: color-mix(in srgb, var(--marca) 42%, var(--borda-controle));
+}
+.select-trigger:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 1px;
+  border-color: var(--marca);
+}
+.select-trigger[data-placeholder] {
+  color: var(--suave);
+}
+.select-trigger[data-disabled] {
+  opacity: 0.65;
+  cursor: default;
+}
+.select-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--suave);
+  line-height: 1;
+}
+.select-icone svg {
+  display: block;
+}
+.select-conteudo {
+  z-index: 100;
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+  border: 1px solid var(--borda-controle);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: 0 10px 30px #00000024;
+}
+.select-lista {
+  padding: 4px;
+  overflow-y: auto;
+  max-height: min(320px, var(--radix-select-content-available-height));
+}
+.select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 32px 7px 10px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 450;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.select-item[data-highlighted] {
+  background: var(--selecao);
+  color: var(--marca);
+}
+.select-item[data-state="checked"] {
+  color: var(--marca);
+  font-weight: 600;
+}
+.select-item[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.select-marcador {
+  position: absolute;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+}
+.anam-campo .select-raiz {
+  display: block;
+  width: 100%;
+}
+.select-trigger {
+  margin: 0;
+  border-radius: 8px;
+  height: 42px;
+  padding-left: 11px;
+}
+
+.select-validacao {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}

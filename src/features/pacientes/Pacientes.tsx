@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarPlus, ChevronRight } from "lucide-react";
 import { Novo } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import { dataBr } from "@/shared/datas";
 import { filtrar, pacientes } from "./service";
 import { nomeDe } from "./schema";
@@ -49,24 +50,22 @@ export function Pacientes({
           value={nome}
           onChange={(e) => buscar(e.target.value)}
         />
-        <select
-          aria-label="Atendimento"
-          value={tipo}
-          onChange={(e) => cobrar(e.target.value)}
-        >
-          <option value="">Todos os tipos</option>
-          <option>Particular</option>
-          <option>Convênio</option>
-        </select>
-        <select
-          aria-label="Anamnese"
-          value={situacao}
-          onChange={(e) => selecionar(e.target.value)}
-        >
-          <option value="">Anamnese</option>
-          <option>Pendente</option>
-          <option>Preenchida</option>
-        </select>
+        <Select
+          rotuloAcessivel="Atendimento"
+          valor={tipo}
+          aoMudar={cobrar}
+          opcoes={[
+            { valor: "", rotulo: "Todos os tipos" },
+            "Particular",
+            "Convênio",
+          ]}
+        />
+        <Select
+          rotuloAcessivel="Anamnese"
+          valor={situacao}
+          aoMudar={selecionar}
+          opcoes={[{ valor: "", rotulo: "Anamnese" }, "Pendente", "Preenchida"]}
+        />
         <button
           className="link"
           aria-pressed={arquivados}
@@ -88,9 +87,11 @@ export function Pacientes({
       </header>
       {linhas.length === 0 && (
         <p>
-          {valor.length
-            ? "Nenhum cadastro encontrado. Confira os filtros."
-            : "Para começar, selecione Novo paciente."}
+          {arquivados
+            ? "Nenhum cadastro arquivado."
+            : valor.length
+              ? "Nenhum cadastro encontrado. Confira os filtros."
+              : "Para começar, selecione Novo paciente."}
         </p>
       )}
       {linhas.map((p) => (

@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
 import { CampoHora, CampoMoeda, moedaInicial } from "@/shared/ui/campos";
+import { Select } from "@/shared/ui/select";
 import { centavos } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
 import { formas, origens } from "@/features/dinheiro/schema";
@@ -276,11 +277,11 @@ function Formulario({
             <>
               <label>
                 Paciente
-                <select
-                  required
-                  value={p || ""}
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
+                <Select
+                  obrigatorio
+                  valor={p ? String(p) : ""}
+                  aoMudar={(v) => {
+                    const id = Number(v);
                     setP(id);
                     setValor(
                       valorInicial(
@@ -288,14 +289,15 @@ function Formulario({
                       ),
                     );
                   }}
-                >
-                  <option value="">Escolher paciente</option>
-                  {pacientes.map((q) => (
-                    <option key={q.id} value={q.id}>
-                      {q.nome}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Escolher paciente"
+                  opcoes={[
+                    { valor: "", rotulo: "Escolher paciente" },
+                    ...pacientes.map((q) => ({
+                      valor: String(q.id),
+                      rotulo: q.nome,
+                    })),
+                  ]}
+                />
               </label>
               <label>
                 Data
@@ -324,11 +326,15 @@ function Formulario({
               {!s && (
                 <label>
                   Repetir
-                  <select name="repetir">
-                    <option value="0">Só esta vez</option>
-                    <option value="7">Semanal por 12 semanas</option>
-                    <option value="14">Quinzenal por 12 semanas</option>
-                  </select>
+                  <Select
+                    nome="repetir"
+                    inicial="0"
+                    opcoes={[
+                      { valor: "0", rotulo: "Só esta vez" },
+                      { valor: "7", rotulo: "Semanal por 12 semanas" },
+                      { valor: "14", rotulo: "Quinzenal por 12 semanas" },
+                    ]}
+                  />
                 </label>
               )}
               {s?.serie && s.status === "Agendada" ? (
@@ -396,12 +402,16 @@ function Formulario({
                 <>
                   <label>
                     Forma
-                    <select required name="forma" defaultValue="">
-                      <option value="">Escolha a forma</option>
-                      {formas.map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
+                    <Select
+                      obrigatorio
+                      nome="forma"
+                      inicial=""
+                      placeholder="Escolha a forma"
+                      opcoes={[
+                        { valor: "", rotulo: "Escolha a forma" },
+                        ...formas,
+                      ]}
+                    />
                   </label>
                   <details>
                     <summary>Data, conta e recebido como</summary>
@@ -411,32 +421,27 @@ function Formulario({
                     </label>
                     <label>
                       Conta
-                      <select
-                        value={conta}
-                        onChange={(e) => setConta(Number(e.target.value))}
-                      >
-                        {contas.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.nome}
-                          </option>
-                        ))}
-                      </select>
+                      <Select
+                        valor={String(conta)}
+                        aoMudar={(v) => setConta(Number(v))}
+                        opcoes={contas.map((c) => ({
+                          valor: String(c.id),
+                          rotulo: c.nome,
+                        }))}
+                      />
                     </label>
                     <label>
                       Recebido como
-                      <select
+                      <Select
                         key={conta}
-                        name="origem"
-                        defaultValue={
+                        nome="origem"
+                        inicial={
                           contas.find((c) => c.id === conta)?.tipo === "CNPJ"
                             ? "CNPJ"
                             : "Pessoa física"
                         }
-                      >
-                        {origens.map((v) => (
-                          <option key={v}>{v}</option>
-                        ))}
-                      </select>
+                        opcoes={[...origens]}
+                      />
                     </label>
                   </details>
                 </>

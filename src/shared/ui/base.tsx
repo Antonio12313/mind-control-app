@@ -13,6 +13,7 @@ export function Painel({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => el.close();
   }, []);
   return (
@@ -58,6 +59,7 @@ export function PainelAmplo({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => el.close();
   }, []);
   return (

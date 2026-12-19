@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CampoData } from "@/shared/ui/CampoData";
 import { Painel } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import { dataBr, hora } from "@/shared/datas";
 import { Erro, useAcao } from "../pacientes/interface";
 import { humores, type Historico, type Registro } from "./schema";
@@ -60,22 +61,22 @@ export function EditorRegistro({
       >
         <label>
           Sessão vinculada
-          <select
-            value={r.sessao ?? ""}
-            onChange={(e) => {
-              const s = escolhas.find(
-                (item) => item.id === Number(e.target.value),
-              );
+          <Select
+            valor={r.sessao === null ? "" : String(r.sessao)}
+            aoMudar={(v) => {
+              const s = escolhas.find((item) => item.id === Number(v));
               definir({ ...r, sessao: s?.id ?? null, data: s?.data ?? r.data });
+              definirSujo(true);
             }}
-          >
-            <option value="">Sem vínculo</option>
-            {escolhas.map((s) => (
-              <option key={s.id} value={s.id}>
-                {dataBr(s.data)} · {hora(s.inicio)}
-              </option>
-            ))}
-          </select>
+            opcoes={[
+              { valor: "", rotulo: "Sem vínculo" },
+              ...escolhas.map((s) => ({
+                valor: String(s.id),
+                rotulo: `${dataBr(s.data)} · ${hora(s.inicio)}`,
+              })),
+            ]}
+            rotuloAcessivel="Sessão vinculada"
+          />
         </label>
         <label>
           Data

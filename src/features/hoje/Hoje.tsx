@@ -182,7 +182,7 @@ export function Hoje({
 
   useEffect(() => {
     if (
-      !agenda &&
+      (!agenda || !semana) &&
       lista &&
       ativas.length &&
       ultima.current !== hoje &&
@@ -197,7 +197,7 @@ export function Hoje({
         ultima.current = hoje;
       }
     }
-  }, [agenda, lista, ativas.length, hoje]);
+  }, [agenda, semana, lista, ativas.length, hoje]);
 
   return (
     <>
@@ -252,9 +252,11 @@ export function Hoje({
               )}
             </header>
           )}
-          <small className="dica">
-            Clique em um horário livre para agendar.
-          </small>
+          {!(agenda && semana) && (
+            <small className="dica">
+              Clique em um horário livre para agendar.
+            </small>
+          )}
           {!agendaAtual ? (
             <p role="status">Carregando agenda…</p>
           ) : erroAgenda && !lista ? (

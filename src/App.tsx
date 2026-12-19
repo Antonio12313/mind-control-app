@@ -44,6 +44,36 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
   }, []);
 
   useEffect(() => {
+    function invalido(evento: Event) {
+      const alvo = evento.target;
+      if (
+        alvo instanceof HTMLElement &&
+        alvo.matches("input:not(.select-validacao), select, textarea")
+      )
+        alvo.classList.add("campo-invalido");
+    }
+    function limpou(evento: Event) {
+      const alvo = evento.target;
+      if (
+        alvo instanceof HTMLElement &&
+        alvo.classList.contains("campo-invalido") &&
+        "checkValidity" in alvo &&
+        typeof alvo.checkValidity === "function" &&
+        alvo.checkValidity()
+      )
+        alvo.classList.remove("campo-invalido");
+    }
+    document.addEventListener("invalid", invalido, true);
+    document.addEventListener("input", limpou, true);
+    document.addEventListener("change", limpou, true);
+    return () => {
+      document.removeEventListener("invalid", invalido, true);
+      document.removeEventListener("input", limpou, true);
+      document.removeEventListener("change", limpou, true);
+    };
+  }, []);
+
+  useEffect(() => {
     document.title = `${pagina} · Sencia Clínica`;
     const titulo = document.querySelector<HTMLElement>("main h1");
     if (titulo) {

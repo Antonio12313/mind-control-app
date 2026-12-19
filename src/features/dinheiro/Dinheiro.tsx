@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { mes, titulo, dataBr, local } from "@/shared/datas";
 import { reais } from "@/shared/format";
+import { formatarCpf } from "@/shared/ui/campos";
 import { Abas, Novo } from "@/shared/ui/base";
+import { Select } from "@/shared/ui/select";
 import { Cartao, Contas, Reembolsos, type Props } from "./Abas";
 import { Formulario } from "./Formulario";
 import {
@@ -139,12 +141,14 @@ function Resumo({
                 <small>
                   {!oculto && (
                     <>
-                      CPF do paciente {p?.cpf ?? "ausente"}
+                      CPF do paciente {p?.cpf ? formatarCpf(p.cpf) : "ausente"}
                       <br />
                       CPF do pagador{" "}
-                      {p?.responsavel_cpf ??
-                        (p?.responsavel_nome ? null : p?.cpf) ??
-                        "ausente"}
+                      {formatarCpf(
+                        p?.responsavel_cpf ??
+                          (p?.responsavel_nome ? null : p?.cpf) ??
+                          "",
+                      ) || "ausente"}
                     </>
                   )}
                 </small>
@@ -249,23 +253,22 @@ function Lancamentos({
     return (
       <label>
         {rotulo}
-        <select
-          value={filtros[k] ?? ""}
-          onChange={(e) =>
-            definir({ ...filtros, [k]: e.target.value || undefined })
-          }
-        >
-          <option value="">Tudo</option>
-          {opcoes.map((o) =>
-            typeof o === "string" ? (
-              <option key={o}>{o}</option>
-            ) : (
-              <option key={o.id} value={o.id}>
-                {oculto ? "••••" : o.nome}
-              </option>
+        <Select
+          valor={String(filtros[k] ?? "")}
+          aoMudar={(v) => definir({ ...filtros, [k]: v || undefined })}
+          placeholder="Tudo"
+          opcoes={[
+            { valor: "", rotulo: "Tudo" },
+            ...opcoes.map((o) =>
+              typeof o === "string"
+                ? o
+                : {
+                    valor: String(o.id),
+                    rotulo: oculto ? "••••" : o.nome,
+                  },
             ),
-          )}
-        </select>
+          ]}
+        />
       </label>
     );
   }
@@ -298,10 +301,17 @@ function Lancamentos({
           <div>
             <b>{oculto ? "••••" : l.descricao}</b>
             <small className="block">
-              {!oculto && d.pacientes.find((p) => p.id === l.paciente)?.nome} ·{" "}
-              {oculto
-                ? "••••"
-                : d.categorias.find((c) => c.id === l.categoria)?.nome}
+              {[
+                !oculto
+                  ? d.pacientes.find((p) => p.id === l.paciente)?.nome
+                  : "",
+                oculto
+                  ? "••••"
+                  : (d.categorias.find((c) => c.id === l.categoria)?.nome ??
+                    ""),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </small>
           </div>
           <div>
@@ -323,7 +333,7 @@ function Lancamentos({
                 Editar
               </button>
             )}
-            {!l.sessao && !l.recorrencia && (
+            {!oculto && !l.sessao && !l.recorrencia && (
               <button
                 className="link"
                 onClick={() => {
