@@ -1,0 +1,82 @@
+.base {
+  height: 100dvh;
+  overflow: auto;
+  background: var(--papel);
+  display: flex;
+  padding: 26px;
+  color: var(--tinta);
+}
+.base-conteudo {
+  margin: auto;
+  width: min(100%, 400px);
+}
+.base-logo {
+  display: block;
+  width: 175px;
+  aspect-ratio: 1.47;
+  background: var(--marca);
+  mask: url("../../marca/logo-arco.svg") center/contain no-repeat;
+  margin: auto auto 24px;
+}
+.base-form,
+.base-config {
+  display: grid;
+  gap: 14px;
+}
+.base-config {
+  margin-block: 18px;
+  overflow-wrap: anywhere;
+}
+.base-form label {
+  font-weight: 550;
+}
+.base-form input[type="password"] {
+  display: block;
+  width: 100%;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 10px;
+  margin-top: 4px;
+}
+.base-form code {
+  font-size: 18px;
+  line-height: 1.6;
+  padding: 16px;
+  text-align: center;
+  border-radius: 10px;
+  background: var(--superficie);
+  user-select: text;
+}
+.base-aviso {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--alerta);
+}
+.base-alerta {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  max-width: 390px;
+  padding: 12px;
+  background: var(--superficie);
+  border-radius: 10px;
+  border: 1px solid var(--alerta);
+  pointer-events: none;
+}
+@media print {
+  .base {
+    background: white;
+    color: black;
+    height: auto;
+  }
+  .base button {
+    display: none;
+  }
+  .base-form code,
+  .base p {
+    color: black;
+    background: white;
+  }
+}

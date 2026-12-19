@@ -1,0 +1,70 @@
+import { z } from "zod";
+import {
+  Aviso,
+  entrada,
+  identificador,
+  paciente,
+  type Paciente,
+} from "./schema";
+import * as repo from "./repository";
+export async function pacientes(id?: number) {
+  return paciente
+    .array()
+    .parse(await repo.carregarPacientes(identificador.optional().parse(id)))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+const simplificar = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export function filtrar(
+  lista: Paciente[],
+  termo: string,
+  tipo: string,
+  situacao: string,
+  arquivados: boolean,
+) {
+  const texto = simplificar(termo.trim()),
+    numero = /^[\d.\s-]+$/.test(texto) ? texto.replace(/\D/g, "") : "";
+  return lista.filter(
+    (p) =>
+      Boolean(p.arquivado_em) === arquivados &&
+      (!tipo || p.tipo === tipo) &&
+      (!situacao ||
+        (situacao === "Preenchida" ? p.rascunho === 0 : p.rascunho !== 0)) &&
+      (simplificar(p.nome + " " + (p.nome_social ?? "")).includes(texto) ||
+        !!(numero && p.cpf?.includes(numero))),
+  );
+}
+export async function salvarPaciente(dados: unknown, id?: number) {
+  identificador.optional().parse(id);
+  const p = entrada.parse(dados);
+  if (p.cpf && (await repo.buscarCpf(p.cpf, id)).length)
+    throw new Aviso(
+      "Este CPF já está cadastrado. Confira também os arquivados.",
+    );
+  await repo.gravar(p, id);
+}
+export function arquivar(id: number, estado: boolean) {
+  return repo.definirArquivo(
+    identificador.parse(id),
+    z.boolean().parse(estado),
+  );
+}
+export async function excluirPaciente(id: number) {
+  if ((await repo.historico(identificador.parse(id))).length)
+    throw new Aviso(
+      "Este cadastro tem histórico. Arquive para preservar os dados.",
+    );
+  await repo.apagar(id);
+}
+export async function pagamentos(id: number) {
+  return z
+    .array(
+      z.object({
+        descricao: z.string(),
+        valor: z.number().int(),
+        status: z.string(),
+        competencia: z.iso.date(),
+      }),
+    )
+    .parse(await repo.cobrancas(identificador.parse(id)));
+}

@@ -1,0 +1,409 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { ZodError } from "zod";
+import { Painel } from "@/shared/ui/base";
+import { CampoData } from "@/shared/ui/CampoData";
+import { centavos, reais } from "@/shared/format";
+import { hora, dia, local, dataBr } from "@/shared/datas";
+import { formas, origens } from "@/features/dinheiro/schema";
+
+import type { Sessao } from "./repository";
+import {
+  agendar,
+  editar,
+  opcoes,
+  concluir,
+  mudarStatus,
+  minutos,
+} from "./service";
+
+export type Edicao = {
+  s?: Sessao;
+  paciente?: number;
+  data: string;
+  inicio?: number;
+  concluir?: boolean;
+};
+type Props = {
+  edicao: Edicao;
+  fechar: (salvou: boolean) => void;
+  ficha: (paciente: number, sessao?: number) => void;
+  cadastro: () => void;
+};
+const preco = (n?: number | null) => (n ? reais(n).slice(3) : "");
+type Dados = Awaited<ReturnType<typeof opcoes>>;
+export function Editor(props: Props) {
+  const [dados, set] = useState<Dados>(),
+    [erro, falhou] = useState(false);
+  useEffect(() => {
+    opcoes()
+      .then(set)
+      .catch(() => falhou(true));
+  }, []);
+  if (!dados || !dados.pacientes.length)
+    return (
+      <Painel titulo="Sessão" fechar={() => props.fechar(false)}>
+        {!dados ? (
+          <p>
+            {erro ? "A leitura falhou. Feche e tente de novo." : "Carregando…"}
+          </p>
+        ) : (
+          <button className="link" onClick={props.cadastro}>
+            Cadastre um paciente para começar
+          </button>
+        )}
+      </Painel>
+    );
+  return <Formulario {...props} {...dados} />;
+}
+function Formulario({
+  edicao,
+  fechar,
+  ficha,
+  pacientes,
+  contas,
+}: Props & Dados) {
+  const { s } = edicao;
+  const [acao, trocar] = useState(edicao.concluir ? "Realizada" : "Editar");
+  const [p, setP] = useState(s?.paciente ?? edicao.paciente ?? 0);
+  const paciente = pacientes.find((v) => v.id === p);
+  const [data, setData] = useState(s?.data ?? edicao.data);
+  const [valor, setValor] = useState(
+    preco(s ? s.valor : paciente?.valor_sessao),
+  );
+  const convenio = paciente?.tipo === "Convênio";
+  const [escolha, setEscolha] = useState(convenio ? "Pendente" : "");
+  const [vencimento, setVencimento] = useState(
+    dia(data, convenio ? paciente.prazo_convenio_dias : 0),
+  );
+  const [pagoEm, setPago] = useState(local());
+  const [conta, setConta] = useState(contas[0]?.id ?? 0);
+  const [erro, avisar] = useState(""),
+    [salvando, aguarde] = useState(false);
+  const falta = acao === "Falta",
+    finalizar = falta || acao === "Realizada";
+  function mudar(a: string) {
+    trocar(a);
+    avisar("");
+    setEscolha(a === "Realizada" && convenio ? "Pendente" : "");
+  }
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    if (salvando) return;
+    aguarde(true);
+    try {
+      const n = valor.trim() ? centavos.parse(valor) : null;
+      if (finalizar && s) {
+        if (!escolha) throw Error("Escolha uma opção de cobrança.");
+        await concluir(
+          s.id,
+          n,
+          escolha === "Pago"
+            ? {
+                status: "Pago",
+                data: pagoEm,
+                forma: formas.find((f) => f === form.get("forma"))!,
+                conta,
+                origem: origens.find((o) => o === form.get("origem"))!,
+              }
+            : escolha === "Pendente"
+              ? { status: "Pendente", data: vencimento }
+              : null,
+          falta,
+        );
+        if (!falta) {
+          mudar("Salvo");
+          return;
+        }
+      } else {
+        const campos = {
+          data,
+          inicio: minutos(String(form.get("hora"))),
+          paciente: p,
+          duracao: Number(form.get("duracao")),
+          valor: n,
+          observacoes: String(form.get("notas")),
+        };
+        if (s) await editar(s.id, campos, form.has("proximas"));
+        else await agendar(campos, Number(form.get("repetir")));
+      }
+      fechar(true);
+    } catch (e) {
+      avisar(
+        e instanceof ZodError
+          ? "Confira os valores, a data e a hora."
+          : e instanceof Error
+            ? e.message
+            : "Revise os campos e tente novamente.",
+      );
+    } finally {
+      aguarde(false);
+    }
+  }
+  async function alterar(a: "Excluir" | "Cancelada" | "Agendada") {
+    if (!s) return;
+    const estorno = s.pagamento === "Pago";
+    if (
+      !window.confirm(
+        (estorno ? "Estornar o pagamento e " : "") +
+          {
+            Excluir: "excluir a sessão",
+            Cancelada: "cancelar a sessão",
+            Agendada: "voltar a sessão para agendada",
+          }[a] +
+          "?",
+      )
+    )
+      return;
+    try {
+      await mudarStatus(s.id, a, estorno);
+      fechar(true);
+    } catch (e) {
+      avisar(
+        e instanceof Error ? e.message : "Não foi possível alterar a sessão.",
+      );
+    }
+  }
+  const titulo =
+    acao === "Salvo"
+      ? "Sessão realizada"
+      : finalizar
+        ? falta
+          ? "Registrar falta"
+          : "Concluir sessão"
+        : s
+          ? "Editar sessão"
+          : "Nova sessão";
+  return (
+    <Painel titulo={titulo} fechar={() => fechar(acao === "Salvo")}>
+      {acao === "Salvo" && s ? (
+        <div className="grid gap-4">
+          <button className="primario" onClick={() => ficha(s.paciente, s.id)}>
+            Registrar a sessão
+          </button>
+          <button onClick={() => fechar(true)}>Agora não</button>
+        </div>
+      ) : (
+        <form onSubmit={enviar}>
+          {finalizar && s ? (
+            <>
+              <h2 className="serif">{s.nome}</h2>
+              <p>
+                {dataBr(s.data)} · {hora(s.inicio)} · {paciente?.tipo}
+              </p>
+            </>
+          ) : (
+            <>
+              <label>
+                Paciente
+                <select
+                  required
+                  value={p || ""}
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    setP(id);
+                    setValor(
+                      preco(pacientes.find((q) => q.id === id)?.valor_sessao),
+                    );
+                  }}
+                >
+                  <option value="">Escolher paciente</option>
+                  {pacientes.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Data
+                <CampoData value={data} onChange={setData} required />
+              </label>
+              <div className="grid grid-cols-2 gap-4">
+                <label>
+                  Hora
+                  <input
+                    required
+                    name="hora"
+                    defaultValue={hora(s?.inicio ?? edicao.inicio ?? 540)}
+                    placeholder="HH:mm"
+                    pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                  />
+                </label>
+                <label>
+                  Duração em minutos
+                  <input
+                    name="duracao"
+                    required
+                    type="number"
+                    min={5}
+                    max={480}
+                    defaultValue={s?.duracao ?? 50}
+                  />
+                </label>
+              </div>
+              {!s && (
+                <label>
+                  Repetir
+                  <select name="repetir">
+                    <option value="0">Só esta vez</option>
+                    <option value="7">Semanal por 12 semanas</option>
+                    <option value="14">Quinzenal por 12 semanas</option>
+                  </select>
+                </label>
+              )}
+              {s?.serie && s.status === "Agendada" ? (
+                <label>
+                  <input type="checkbox" name="proximas" /> Alterar esta e as
+                  próximas agendadas
+                </label>
+              ) : null}
+              <label>
+                Observações
+                <textarea
+                  name="notas"
+                  defaultValue={s?.observacoes}
+                  maxLength={2000}
+                />
+              </label>
+            </>
+          )}
+          {escolha !== "Isenta" && (
+            <label>
+              Valor da sessão (R$)
+              <input
+                inputMode="decimal"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+              />
+            </label>
+          )}
+          {finalizar && (
+            <>
+              <fieldset>
+                <legend>{falta ? "Cobrar a falta?" : "Pagamento"}</legend>
+                {[
+                  ["Pago", "Recebi agora"],
+                  ["Pendente", "Ficou a receber"],
+                  ...(falta ? [["Isenta", "Não cobrar"]] : []),
+                ].map(([v, label]) => (
+                  <label className="py-2" key={v}>
+                    <input
+                      type="radio"
+                      name="escolha"
+                      checked={escolha === v}
+                      onChange={() => setEscolha(v)}
+                    />{" "}
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              {escolha === "Pendente" && (
+                <label>
+                  Vencimento
+                  <CampoData
+                    value={vencimento}
+                    onChange={setVencimento}
+                    required
+                  />
+                </label>
+              )}
+              {escolha === "Pago" && (
+                <>
+                  <label>
+                    Data de pagamento
+                    <CampoData value={pagoEm} onChange={setPago} required />
+                  </label>
+                  <label>
+                    Forma
+                    <select required name="forma" defaultValue="">
+                      <option value="">Escolha a forma</option>
+                      {formas.map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Conta
+                    <select
+                      value={conta}
+                      onChange={(e) => setConta(Number(e.target.value))}
+                    >
+                      {contas.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Recebido como
+                    <select
+                      key={conta}
+                      name="origem"
+                      defaultValue={
+                        contas.find((c) => c.id === conta)?.tipo === "CNPJ"
+                          ? "CNPJ"
+                          : "Pessoa física"
+                      }
+                    >
+                      {origens.map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+            </>
+          )}
+          {erro && (
+            <p role="alert" className="alerta">
+              {erro}
+            </p>
+          )}
+          <button disabled={salvando} className="primario">
+            {finalizar
+              ? falta
+                ? "Confirmar falta"
+                : "Concluir"
+              : s
+                ? "Salvar"
+                : "Agendar"}
+          </button>
+          {s && !finalizar && (
+            <>
+              <hr />
+              {s.status === "Agendada" ? (
+                <>
+                  <button
+                    type="button"
+                    className="contorno"
+                    onClick={() => mudar("Realizada")}
+                  >
+                    Concluir sessão
+                  </button>
+                  <button type="button" onClick={() => mudar("Falta")}>
+                    Registrar falta
+                  </button>
+                  <button type="button" onClick={() => alterar("Cancelada")}>
+                    Cancelar sessão
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => alterar("Agendada")}>
+                  Voltar para agendada
+                </button>
+              )}
+              <button type="button" onClick={() => ficha(s.paciente)}>
+                Ver ficha
+              </button>
+              <button type="button" onClick={() => alterar("Excluir")}>
+                Excluir sessão
+              </button>
+            </>
+          )}
+        </form>
+      )}
+    </Painel>
+  );
+}

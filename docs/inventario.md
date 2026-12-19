@@ -200,12 +200,12 @@ Para as cinco raízes da primeira tabela, consultar `tests/Unit/Services/{Raiz}S
 
 ## O que entra sem equivalente no site
 
-| Fase | Entrega planejada                                                                                                                                                                                                          |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Protótipo de Hoje, Ficha e Dinheiro com dados fictícios, temas claro e escuro, janela mínima e tela cheia. Aprovação visual antes de implementar.                                                                          |
-| 2    | SQLite criptografado, migrações, senha e recuperação, bloqueio por inatividade e atalho, backup e restauração. Testar Mac e Windows antes de usar dados reais.                                                             |
-| 7    | Contas, saldo inicial, transferências que não alteram receita, categorias próprias, recorrências, despesas pessoais e exportação mensal em CSV.                                                                            |
-| 8    | Cartões, pessoas, compras em andamento, parcelas e faturas. Sobra na primeira parcela. No fechamento ou depois, usar fatura seguinte. Separar reembolso de terceiro e pagamento de fatura, com saldos e dívida por pessoa. |
-| 9    | Instaladores e guia de instalação e restauração. Verificar ícones nos pacotes finais e testar restauração.                                                                                                                 |
+| Fase | Entrega planejada                                                                                                                                                                                                           |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Protótipo de Hoje, Ficha e Dinheiro com dados fictícios, temas claro e escuro, janela mínima e tela cheia. Aprovação visual antes de implementar.                                                                           |
+| 2    | SQLite criptografado, migrações, senha e recuperação, bloqueio por inatividade e atalho, backup e restauração. Testar Mac e Windows antes de usar dados reais.                                                              |
+| 7    | Contas, saldo inicial, transferências que não alteram receita, categorias próprias, recorrências, despesas pessoais e exportação mensal em CSV.                                                                             |
+| 8    | Cartões, pessoas, compras em andamento, parcelas e faturas. Sobra na primeira parcela. No fechamento ou depois, usar fatura seguinte. Separar reembol`so de terceiro e pagamento de fatura, com saldos e dívida por pessoa. |
+| 9    | Instaladores e guia de instalação e restauração. Verificar ícones nos pacotes finais e testar restauração.                                                                                                                  |
 
 `Agents.md` orienta validação, serviços e testes. `CLAUDE.md` antigo ainda descreve só a estrutura inicial e `docs/features/prontuario.md` cita MySQL. `docs/design-system.md` e `docs/design-tokens.json` documentam a aparência anterior. O novo desenho segue a seção 8 do plano e os rótulos Realizada e Convênio.

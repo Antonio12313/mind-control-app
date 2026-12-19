@@ -1,0 +1,91 @@
+import { z } from "zod";
+import { local } from "@/shared/datas";
+import { centavos } from "@/shared/format";
+
+export const identificador = z.number().int().positive();
+export const bit = z.union([z.literal(0), z.literal(1)]);
+const opcional = (max = 255) =>
+  z
+    .string()
+    .trim()
+    .max(max, "Diminua o tamanho do texto.")
+    .nullish()
+    .transform((v) => v || null);
+
+function valido(cpf: string) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  return [9, 10].every((i) => {
+    const soma = Array.from(cpf.slice(0, i)).reduce(
+      (total, d, k) => total + Number(d) * (i + 1 - k),
+      0,
+    );
+    return ((soma * 10) % 11) % 10 === Number(cpf[i]);
+  });
+}
+export const cpf = opcional(20)
+  .transform((v) => (v === null ? null : v.replace(/[.\s-]/g, "")))
+  .refine((v) => v === null || valido(v), "Confira os 11 dígitos do CPF.");
+
+const cadastro = z.object({
+  nome: z.string().trim().min(1, "Informe o nome.").max(255),
+  nome_social: opcional(),
+  cpf,
+  nascimento: opcional().refine(
+    (v) => !v || (z.iso.date().safeParse(v).success && v < local()),
+    "Informe uma data de nascimento anterior a hoje.",
+  ),
+  telefone: opcional(20),
+  email: opcional().refine(
+    (v) => !v || z.email().safeParse(v).success,
+    "Confira o endereço de e-mail.",
+  ),
+  endereco: opcional(),
+  observacoes: opcional(2000),
+  tipo: z.enum(["Particular", "Convênio"]).default("Particular"),
+  convenio_nome: opcional(),
+  prazo_convenio_dias: z.coerce.number().int().nonnegative().default(90),
+  valor_sessao: z
+    .number()
+    .int()
+    .min(0)
+    .max(9999999, "Valor máximo de R$ 99.999,99.")
+    .nullable()
+    .default(null),
+  responsavel_nome: opcional(),
+  responsavel_cpf: cpf,
+});
+export const entrada = cadastro
+  .extend({
+    valor_sessao: z
+      .union([z.literal("").transform(() => null), centavos])
+      .optional()
+      .pipe(cadastro.shape.valor_sessao),
+  })
+  .refine(
+    (p) => p.tipo === "Particular" || p.convenio_nome,
+    "Informe o nome do convênio.",
+  );
+export const paciente = cadastro.extend({
+  id: identificador,
+  arquivado_em: z.string().nullable(),
+  risco: bit.nullable(),
+  rascunho: bit.nullable(),
+  proxima: z.string().nullable(),
+  pendencias: z.number().int(),
+});
+export type Paciente = z.infer<typeof paciente>;
+export const nomeDe = (p: Paciente) => p.nome_social || p.nome;
+
+export class Aviso extends Error {}
+export function mensagem(erro: unknown) {
+  if (erro instanceof Aviso) return erro.message;
+  if (erro instanceof z.ZodError) {
+    const issue = erro.issues[0];
+    return /^[A-ZÁÉ]/.test(issue.message) &&
+      !issue.message.startsWith("Invalid") &&
+      !issue.message.startsWith("Too ")
+      ? issue.message
+      : "Confira os campos informados.";
+  }
+  return "Não foi possível concluir. Confira os dados e tente novamente.";
+}

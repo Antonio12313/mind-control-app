@@ -649,3 +649,103 @@ form {
   flex-shrink: 0;
   white-space: nowrap;
 }
+.campo-data {
+  display: block;
+  position: relative;
+}
+.campo-data > button {
+  position: absolute;
+  right: 5px;
+  top: 3px;
+  width: 34px;
+}
+dialog.calendario {
+  margin: auto;
+  inset: 0;
+  width: 320px;
+  height: auto;
+  padding: 18px;
+  border-radius: 10px;
+}
+.calendario button {
+  padding: 0 6px;
+}
+input[type="hidden"] {
+  display: none !important;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--marca);
+}
+.hora {
+  left: 0;
+  right: 0;
+  width: 100%;
+  border-radius: 0;
+  align-items: start;
+}
+.hora span {
+  top: 0;
+}
+.agora {
+  pointer-events: none;
+}
+.agora > span {
+  background: var(--fundo);
+  transform: none;
+}
+.agora i {
+  opacity: 0.8;
+}
+.agora strong {
+  background: var(--fundo);
+}
+.semanal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-left: 55px;
+}
+.semanal .regua {
+  margin: 0;
+}
+.dia {
+  font-size: 14px;
+  display: block;
+  margin: 0 auto 16px;
+  text-align: center;
+}
+.curta {
+  min-height: 0;
+  padding: 2px 6px;
+  min-width: 0;
+  left: 3px;
+  right: 3px;
+  overflow: hidden;
+  justify-content: start;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.curta:focus-visible {
+  min-height: 36px;
+  z-index: 1;
+}
+.lista-semana {
+  display: none;
+}
+.lista-semana section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.filtros .campo-data {
+  width: 155px;
+}
+@media (max-width: 1050px) {
+  .semanal {
+    display: none;
+  }
+  .lista-semana {
+    display: block;
+  }
+}

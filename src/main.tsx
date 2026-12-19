@@ -1,9 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { Base } from "./app/Base";
 import App from "./App";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <Base>{(bloquear) => <App bloquear={bloquear} />}</Base>
   </React.StrictMode>,
 );

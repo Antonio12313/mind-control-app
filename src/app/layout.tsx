@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Separator } from "@/shared/ui/separator";
+import { carregarTema, salvarTema, temas } from "@/features/ajustes/service";
 const itens = [
   ["Hoje", CalendarCheck],
   ["Agenda", CalendarDays],
@@ -42,23 +43,36 @@ export function Layout({
     ? "Mostrar nomes e valores"
     : "Ocultar nomes e valores";
   useEffect(() => {
+    let ativo = true;
+    carregarTema().then(
+      (valor) => {
+        if (ativo) setTema(temas.indexOf(valor));
+      },
+      () => {},
+    );
+    return () => {
+      ativo = false;
+    };
+  }, []);
+  function mudarTema() {
+    const proximo = (tema + 1) % temas.length;
+    setTema(proximo);
+    void salvarTema(temas[proximo]).catch(() => {});
+  }
+  useEffect(() => {
     function atalho(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey) {
         if (e.key.toLowerCase() === "k") {
           e.preventDefault();
           ir("Busca");
         }
-        if (e.key.toLowerCase() === "l") {
-          e.preventDefault();
-          bloquear?.();
-        }
       }
     }
     window.addEventListener("keydown", atalho);
     return () => window.removeEventListener("keydown", atalho);
-  }, [ir, bloquear]);
+  }, [ir]);
   return (
-    <div className="app" data-tema={["auto", "claro", "escuro"][tema]}>
+    <div className="app" data-tema={temas[tema]}>
       <aside>
         <span className="simbolo" role="img" aria-label="Sencia Clínica" />
         <button
@@ -94,13 +108,11 @@ export function Layout({
           <Settings />
           <span>Ajustes</span>
         </button>
-        {bloquear ? (
+        {bloquear && (
           <button title="Bloquear" aria-label="Bloquear" onClick={bloquear}>
             <LockKeyhole />
             <span>Bloquear</span>
           </button>
-        ) : (
-          <small className="demo">Dados fictícios</small>
         )}
         <Separator className="my-2" />
         <div className="controles">
@@ -114,7 +126,7 @@ export function Layout({
           <button
             aria-label={"Tema " + nomeTema}
             title={"Tema " + nomeTema + " · Alternar"}
-            onClick={() => setTema((tema + 1) % 3)}
+            onClick={mudarTema}
           >
             <Icone />
           </button>

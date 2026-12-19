@@ -1,0 +1,125 @@
+import { z } from "zod";
+import { bit, identificador } from "../pacientes/schema";
+
+export const opcoes = {
+  escolaridade: [
+    "",
+    "Fundamental incompleto",
+    "Fundamental completo",
+    "Médio incompleto",
+    "Médio completo",
+    "Superior incompleto",
+    "Superior completo",
+    "Pós-graduação",
+  ],
+  estado_civil: [
+    "",
+    "Solteiro(a)",
+    "Casado(a)/União estável",
+    "Divorciado(a)",
+    "Viúvo(a)",
+    "Outro",
+  ],
+  cor: [
+    "",
+    "Branca",
+    "Preta",
+    "Parda",
+    "Amarela",
+    "Indígena",
+    "Prefere não informar",
+  ],
+} as const;
+export const rotulos = {
+  genero: "Gênero",
+  ocupacao: "Profissão ou ocupação",
+  escolaridade: "Escolaridade",
+  estado_civil: "Estado civil",
+  cor: "Raça ou cor",
+  queixa: "Queixa principal",
+  desde: "Desde quando",
+  situacoes: "Situações em que percebe",
+  rede: "Rede de apoio",
+  acompanhamento: "Acompanhamento anterior",
+  duracao_anterior: "Por quanto tempo",
+  expectativas: "Expectativas da psicoterapia",
+  objetivos: "Objetivos de vida",
+  medicacao: "Tratamento e medicação em uso",
+  substancias: "Uso de álcool ou drogas",
+  choro: "Choro frequente",
+  tristeza: "Tristeza ou solidão",
+  pensamento: "Pensamento organizado",
+  linguagem: "Linguagem coerente",
+  risco: "Risco de suicídio",
+  observacoes: "Observações clínicas",
+};
+const curto = z.string().max(255).default(""),
+  longo = z.string().max(5000).default(""),
+  avaliacao = bit.nullable().default(null);
+export const familiar = z.object({
+  nome: curto,
+  idade: z
+    .int()
+    .min(0)
+    .max(120, "A idade deve ser de até 120 anos.")
+    .nullable()
+    .default(null),
+  parentesco: curto,
+  ocupacao: curto,
+  faz_atendimento: bit.default(0),
+});
+export const anamnese = z.object({
+  genero: curto,
+  ocupacao: curto,
+  escolaridade: z.enum(opcoes.escolaridade).default(""),
+  estado_civil: z.enum(opcoes.estado_civil).default(""),
+  cor: z.enum(opcoes.cor).default(""),
+  queixa: longo,
+  desde: curto,
+  situacoes: longo,
+  rede: longo,
+  acompanhamento: bit.default(0),
+  duracao_anterior: curto,
+  expectativas: longo,
+  objetivos: longo,
+  medicacao: longo,
+  substancias: longo,
+  choro: avaliacao,
+  tristeza: avaliacao,
+  pensamento: avaliacao,
+  linguagem: avaliacao,
+  risco: avaliacao,
+  observacoes: longo,
+  familia: familiar.array().default([]),
+  rascunho: bit.default(1),
+});
+export type Anamnese = z.infer<typeof anamnese>;
+export const humores = [
+  "Ótimo",
+  "Bem",
+  "Neutro",
+  "Ansioso",
+  "Triste",
+  "Irritado",
+  "Cansado",
+  "Agitado",
+  "Outro",
+] as const;
+const humor = z.enum(humores).nullable().default(null);
+export const registro = z.object({
+  data: z.iso.date("Informe uma data válida."),
+  demanda: z.string().trim().min(1, "Informe a demanda da sessão.").max(255),
+  anotacoes: z.string().max(2000).default(""),
+  chegou: humor,
+  humor,
+  saiu: humor,
+  sessao: identificador.nullable().default(null),
+});
+export type Registro = z.infer<typeof registro>;
+export const historico = registro.extend({
+  id: identificador,
+  editado_em: z.string().nullable(),
+  criado_em: z.string(),
+  atualizado_em: z.string(),
+});
+export type Historico = z.infer<typeof historico>;

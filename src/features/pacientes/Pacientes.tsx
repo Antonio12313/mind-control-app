@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { CalendarPlus, ChevronRight } from "lucide-react";
+import { Novo } from "@/shared/ui/base";
+import { dataBr } from "@/shared/datas";
+import { filtrar, pacientes } from "./service";
+import { nomeDe } from "./schema";
+import { EditorPaciente } from "./Cadastro";
+import { useLeitura } from "./interface";
+
+const lista = () => pacientes();
+export function Pacientes({
+  oculto,
+  ficha,
+  agendar,
+}: {
+  oculto: boolean;
+  ficha: (id: number) => void;
+  agendar: (id: number) => void;
+}) {
+  const [nome, buscar] = useState(""),
+    [tipo, cobrar] = useState(""),
+    [situacao, selecionar] = useState(""),
+    [arquivados, alternar] = useState(false),
+    [novo, criar] = useState(false),
+    [salvo, confirmar] = useState(false);
+  const { valor, estado, recarregar } = useLeitura(lista, 0);
+  if (oculto)
+    return <p>Os cadastros estão ocultos pelo modo de privacidade.</p>;
+  if (!valor) return estado;
+  const linhas = filtrar(valor, nome, tipo, situacao, arquivados);
+  return (
+    <>
+      <header className="topo">
+        <h1>Pacientes</h1>
+        <Novo
+          texto="Novo paciente"
+          abrir={() => {
+            criar(true);
+            confirmar(false);
+          }}
+        />
+      </header>
+      <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-3 items-center mb-5">
+        <input
+          autoFocus
+          type="search"
+          placeholder="Buscar por nome ou CPF"
+          aria-label="Buscar por nome ou CPF"
+          value={nome}
+          onChange={(e) => buscar(e.target.value)}
+        />
+        <select
+          aria-label="Atendimento"
+          value={tipo}
+          onChange={(e) => cobrar(e.target.value)}
+        >
+          <option value="">Todos os tipos</option>
+          <option>Particular</option>
+          <option>Convênio</option>
+        </select>
+        <select
+          aria-label="Anamnese"
+          value={situacao}
+          onChange={(e) => selecionar(e.target.value)}
+        >
+          <option value="">Anamnese</option>
+          <option>Pendente</option>
+          <option>Preenchida</option>
+        </select>
+        <button
+          className="link"
+          aria-pressed={arquivados}
+          onClick={() => alternar(!arquivados)}
+        >
+          {arquivados ? "Ver ativos" : "Ver arquivados"}
+        </button>
+      </div>
+      {salvo && (
+        <p role="status" className="verde">
+          Cadastro salvo.
+        </p>
+      )}
+      <header className="secao">
+        <h2>{arquivados ? "Arquivados" : "Ativos"}</h2>
+        <small>
+          {linhas.length} de {valor.length} cadastros
+        </small>
+      </header>
+      {linhas.length === 0 && (
+        <p>
+          {valor.length
+            ? "Nenhum cadastro encontrado. Confira os filtros."
+            : "Para começar, selecione Novo paciente."}
+        </p>
+      )}
+      {linhas.map((p) => (
+        <div
+          key={p.id}
+          className="flex items-center gap-3 border-t border-border"
+        >
+          <button className="linha" onClick={() => ficha(p.id)}>
+            <span className="flex-1 min-w-0 truncate">
+              <span className="serif text-xl">{nomeDe(p)}</span>
+              <small className="block">
+                {p.tipo} · {p.telefone || p.email || "Sem contato"}
+              </small>
+            </span>
+            <span className="w-44">
+              <small>Próxima sessão</small>
+              <br />
+              {p.proxima
+                ? dataBr(p.proxima.slice(0, 10)) + " " + p.proxima.slice(11)
+                : "Sem agendamento"}
+            </span>
+            <span className="w-40">
+              <small>
+                {p.rascunho === 0
+                  ? "Anamnese preenchida"
+                  : p.rascunho === 1
+                    ? "Rascunho salvo"
+                    : "Anamnese pendente"}
+              </small>
+              <br />
+              {p.pendencias ? p.pendencias + " a receber" : "Em dia"}
+            </span>
+            <ChevronRight />
+          </button>
+          {!arquivados && (
+            <button className="link" onClick={() => agendar(p.id)}>
+              <CalendarPlus />
+              Agendar
+            </button>
+          )}
+        </div>
+      ))}
+      {novo && (
+        <EditorPaciente
+          fechar={() => criar(false)}
+          salvo={() => {
+            criar(false);
+            confirmar(true);
+            buscar("");
+            cobrar("");
+            selecionar("");
+            alternar(false);
+            recarregar();
+          }}
+        />
+      )}
+    </>
+  );
+}

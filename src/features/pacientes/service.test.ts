@@ -1,0 +1,61 @@
+import { it, expect } from "vitest";
+import { bancoTeste } from "@/shared/db/teste";
+import {
+  arquivar,
+  excluirPaciente,
+  filtrar,
+  pacientes,
+  salvarPaciente,
+} from "./service";
+import { idade } from "@/shared/datas";
+import { salvarAnamnese } from "../prontuario/service";
+bancoTeste();
+
+it("normaliza antes de comparar CPF e permite manter o próprio número", async () => {
+  await salvarPaciente({
+    nome: "Ana",
+    cpf: "529.982.247-25",
+    valor_sessao: "200,20",
+  });
+  expect((await pacientes())[0]).toMatchObject({
+    cpf: "52998224725",
+    valor_sessao: 20020,
+    prazo_convenio_dias: 90,
+  });
+  await expect(
+    salvarPaciente({ nome: "Outro", cpf: "52998224725" }),
+  ).rejects.toThrow("já está cadastrado");
+  await salvarPaciente({ nome: "Ana", cpf: "52998224725" }, 1);
+  for (const cpf of ["52998224724", "111.111.111-11", "123", "a52998224725"])
+    await expect(salvarPaciente({ nome: "Outro", cpf })).rejects.toThrow(
+      "11 dígitos",
+    );
+});
+it("busca por nome social e arquiva sem perder o prontuário", async () => {
+  await salvarPaciente({ nome: "Ana", nome_social: "Célia" });
+  await salvarPaciente({ nome: "Outro", cpf: "" });
+  await excluirPaciente(2);
+  await salvarAnamnese(1, { queixa: "Em andamento" });
+  expect(
+    filtrar(await pacientes(), "celia", "", "Pendente", false),
+  ).toHaveLength(1);
+  await arquivar(1, true);
+  expect(filtrar(await pacientes(), "", "", "", false)).toHaveLength(0);
+  expect(filtrar(await pacientes(), "", "", "", true)).toHaveLength(1);
+  await expect(excluirPaciente(1)).rejects.toThrow("histórico");
+  await arquivar(1, false);
+  expect((await pacientes())[0].rascunho).toBe(1);
+});
+it("exige nome, dados válidos e nome do convênio", async () => {
+  for (const dados of [
+    { nome: " " },
+    { tipo: "Convênio" },
+    { email: "abc" },
+    { nascimento: "2025-02-29" },
+    { responsavel_cpf: "123" },
+    { valor_sessao: "100000" },
+  ])
+    await expect(salvarPaciente({ nome: "Ana", ...dados })).rejects.toThrow();
+  expect(idade("1999-08-01", "2026-07-31")).toBe("26 anos");
+  expect(idade("1999-08-01", "2026-08-01")).toBe("27 anos");
+});
