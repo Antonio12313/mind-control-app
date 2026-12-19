@@ -6,6 +6,11 @@ import { Select } from "@/shared/ui/select";
 import { Input, Textarea } from "@/shared/ui/form";
 import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora } from "@/shared/datas";
+import {
+  limparErrosFormulario,
+  marcarErroCampo,
+  marcarErroZod,
+} from "@/shared/ui/validacao";
 import { Erro, useAcao } from "../pacientes/interface";
 import { humores, type Historico, type Registro } from "./schema";
 import { novoRegistro, salvarRegistro, type Prontuario } from "./service";
@@ -56,8 +61,36 @@ export function EditorRegistro({
         }}
         onSubmit={(e) => {
           e.preventDefault();
+          const form = e.currentTarget;
+          limparErrosFormulario(form);
           void executar(async () => {
-            await salvarRegistro(paciente, r, anterior?.id);
+            try {
+              await salvarRegistro(paciente, r, anterior?.id);
+            } catch (erro) {
+              if (marcarErroZod(form, erro)) return;
+              if (
+                erro instanceof Error &&
+                erro.message.includes("data do registro")
+              ) {
+                if (
+                  marcarErroCampo(
+                    form.querySelector('[name="data"]'),
+                    erro.message,
+                  )
+                )
+                  return;
+              }
+              if (erro instanceof Error && erro.message.includes("sessão")) {
+                if (
+                  marcarErroCampo(
+                    form.querySelector('[name="sessao"]'),
+                    erro.message,
+                  )
+                )
+                  return;
+              }
+              throw erro;
+            }
             definirSujo(false);
             salvo();
           });
@@ -66,6 +99,7 @@ export function EditorRegistro({
         <label>
           Sessão vinculada
           <Select
+            nome="sessao"
             valor={r.sessao === null ? "" : String(r.sessao)}
             aoMudar={(v) => {
               const s = escolhas.find((item) => item.id === Number(v));
@@ -85,6 +119,7 @@ export function EditorRegistro({
         <label>
           Data
           <CampoData
+            name="data"
             required
             value={r.data}
             onChange={(data) => definir({ ...r, data })}
@@ -114,6 +149,7 @@ export function EditorRegistro({
         <label>
           Demanda principal
           <Input
+            name="demanda"
             required
             maxLength={255}
             value={r.demanda}

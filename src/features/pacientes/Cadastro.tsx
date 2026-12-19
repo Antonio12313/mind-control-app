@@ -13,10 +13,15 @@ import {
 } from "@/shared/ui/campos";
 import { confirmar } from "@/shared/confirmar";
 import { dataBr } from "@/shared/datas";
+import {
+  limparErrosFormulario,
+  marcarErroCampo,
+  marcarErroZod,
+} from "@/shared/ui/validacao";
 import { reais } from "@/shared/format";
 import { arquivar, excluirPaciente, salvarPaciente } from "./service";
 import { Erro, useAcao } from "./interface";
-import type { Paciente } from "./schema";
+import { Aviso, type Paciente } from "./schema";
 
 const campos = {
   nome: "Nome completo",
@@ -85,9 +90,25 @@ export function EditorPaciente({
         onChange={() => definirSujo(true)}
         onSubmit={(e) => {
           e.preventDefault();
-          const dados = Object.fromEntries(new FormData(e.currentTarget));
+          const form = e.currentTarget;
+          limparErrosFormulario(form);
+          const dados = Object.fromEntries(new FormData(form));
           void executar(async () => {
-            await salvarPaciente({ ...dados, nascimento: data }, p?.id);
+            try {
+              await salvarPaciente({ ...dados, nascimento: data }, p?.id);
+            } catch (erro) {
+              if (
+                erro instanceof Aviso &&
+                erro.message.includes("CPF") &&
+                marcarErroCampo(
+                  form.querySelector('[name="cpf"]'),
+                  erro.message,
+                )
+              )
+                return;
+              if (marcarErroZod(form, erro)) return;
+              throw erro;
+            }
             definirSujo(false);
             salvo();
           });
@@ -102,7 +123,7 @@ export function EditorPaciente({
           </label>
           <label>
             Nascimento
-            <CampoData value={data} onChange={definir} />
+            <CampoData name="nascimento" value={data} onChange={definir} />
           </label>
           <label>
             {campos.telefone}

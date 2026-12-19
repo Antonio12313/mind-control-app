@@ -8,6 +8,7 @@ import { Painel } from "@/shared/ui/base";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { confirmar } from "@/shared/confirmar";
+import { limparErrosFormulario, marcarErroZod } from "@/shared/ui/validacao";
 import { dois, local, mes, titulo } from "@/shared/datas";
 import { reais } from "@/shared/format";
 import {
@@ -564,8 +565,10 @@ export function Formulario(props: Props) {
         onChange={() => definirSujo(true)}
         onSubmit={async (e) => {
           e.preventDefault();
+          const form = e.currentTarget;
+          limparErrosFormulario(form);
           const campos: Record<string, unknown> = {};
-          new FormData(e.currentTarget).forEach((v, k) => {
+          new FormData(form).forEach((v, k) => {
             campos[k] = v;
           });
           if (l?.sessao)
@@ -588,6 +591,11 @@ export function Formulario(props: Props) {
             definirSujo(false);
             salvo();
           } catch (err) {
+            if (marcarErroZod(form, err)) {
+              avisar("");
+              aguardar(false);
+              return;
+            }
             const falha = err instanceof z.ZodError ? err.issues[0] : null;
             avisar(
               falha

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import { limparErroCampo } from "./validacao";
 import "./select.css";
 
 export type OpcaoSelect =
@@ -56,9 +57,8 @@ export function Select({
     if (valor === undefined) definirInterno(escolhido);
     aoMudar?.(escolhido);
     onChange?.({ target: { value: escolhido } });
-    raiz.current
-      ?.querySelector(".select-trigger")
-      ?.classList.remove("campo-invalido");
+    if (oculto.current && (!obrigatorio || escolhido !== ""))
+      limparErroCampo(oculto.current);
     oculto.current?.dispatchEvent(new Event("change", { bubbles: true }));
   }
   return (
@@ -74,13 +74,6 @@ export function Select({
           tabIndex={-1}
           aria-hidden="true"
           autoComplete="off"
-          onInvalid={(e) => {
-            e.preventDefault();
-            const trigger =
-              raiz.current?.querySelector<HTMLButtonElement>(".select-trigger");
-            trigger?.classList.add("campo-invalido");
-            trigger?.focus();
-          }}
         />
       )}
       <SelectPrimitive.Root

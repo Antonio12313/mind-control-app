@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Seguranca } from "@/app/Base";
 import { Input } from "@/shared/ui/form";
+import { limparErrosFormulario, marcarErroZod } from "@/shared/ui/validacao";
 import { mensagem } from "@/features/pacientes/schema";
 import { carregarProfissional, salvarProfissional } from "./service";
 
@@ -47,16 +48,18 @@ export function Ajustes({
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (ocupado) return;
+    const form = e.currentTarget;
+    limparErrosFormulario(form);
     aguarde(true);
     avisar("");
     confirmar(false);
     try {
-      const campos = Object.fromEntries(new FormData(e.currentTarget));
+      const campos = Object.fromEntries(new FormData(form));
       await salvarProfissional(campos);
       window.dispatchEvent(new Event("sencia-config"));
       confirmar(true);
     } catch (error) {
-      avisar(mensagem(error));
+      if (!marcarErroZod(form, error)) avisar(mensagem(error));
     } finally {
       aguarde(false);
     }

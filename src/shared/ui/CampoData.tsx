@@ -5,6 +5,7 @@ import { CalendarDays } from "lucide-react";
 import { dataBr, dataIso, local, mes } from "@/shared/datas";
 import { Calendar } from "./calendar";
 import { Input } from "./form";
+import { limparErroCampo } from "./validacao";
 
 const emData = (iso: string) => new Date(iso + "T12:00:00");
 
@@ -31,6 +32,7 @@ export function CampoData({
       set("");
       mudar(mes(value));
       input.current?.setCustomValidity("");
+      if (input.current) limparErroCampo(input.current);
     }
     anterior.current = value;
   }, [value]);
@@ -38,6 +40,7 @@ export function CampoData({
     onChange(iso);
     set("");
     input.current?.setCustomValidity("");
+    if (input.current) limparErroCampo(input.current);
     definirAberto(false);
   }
   function abrir(proximo: boolean) {
@@ -53,6 +56,7 @@ export function CampoData({
     <span className="campo-data" ref={raiz}>
       <Input
         ref={input}
+        name={name}
         placeholder="DD/MM/AAAA"
         inputMode="numeric"
         required={required}
@@ -73,7 +77,6 @@ export function CampoData({
           onChange(data.data ?? "");
         }}
       />
-      {name && <input type="hidden" name={name} value={value} />}
       <Popover.Root open={aberto} onOpenChange={abrir}>
         <Popover.Trigger asChild>
           <Button type="button" aria-label="Escolher data">

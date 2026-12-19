@@ -61,20 +61,20 @@ export const compra = z
     data: z.iso.date(),
     categoria: id,
   })
-  .refine(
-    (c) => c.primeira_parcela <= c.numero_parcelas,
-    "A parcela atual não pode exceder o total de parcelas.",
-  )
-  .refine(
-    (c) => c.numero_parcelas <= c.valor_total,
-    "Cada parcela precisa valer pelo menos um centavo.",
-  );
+  .refine((c) => c.primeira_parcela <= c.numero_parcelas, {
+    message: "A parcela atual não pode exceder o total de parcelas.",
+    path: ["primeira_parcela"],
+  })
+  .refine((c) => c.numero_parcelas <= c.valor_total, {
+    message: "Cada parcela precisa valer pelo menos um centavo.",
+    path: ["numero_parcelas"],
+  });
 export const transferencia = z
   .object({ valor, conta_origem: id, conta_destino: id, data: z.iso.date() })
-  .refine(
-    (t) => t.conta_destino !== t.conta_origem,
-    "Escolha contas diferentes.",
-  );
+  .refine((t) => t.conta_destino !== t.conta_origem, {
+    message: "Escolha contas diferentes.",
+    path: ["conta_destino"],
+  });
 export const fixa = z.object({
   descricao: nome,
   valor,
@@ -106,17 +106,21 @@ export const lancamento = z
     recebido_como: opcional(z.enum(origens)),
     observacoes: opcional(z.string().trim().max(2000)),
   })
-  .refine(
-    (l) => l.status !== "Pago" || (l.conta && l.pago_em),
-    "Para marcar como pago, escolha uma conta e a data do pagamento.",
-  )
+  .refine((l) => l.status !== "Pago" || (l.conta && l.pago_em), {
+    message: "Para marcar como pago, escolha uma conta e a data do pagamento.",
+    path: ["conta"],
+  })
   .refine(
     (l) =>
       l.status !== "Pago" ||
       l.natureza !== "Receita" ||
       !l.paciente ||
       (l.recebido_como && l.forma),
-    "Escolha a forma e confirme se recebeu como pessoa física ou CNPJ.",
+    {
+      message:
+        "Escolha a forma e confirme se recebeu como pessoa física ou CNPJ.",
+      path: ["forma"],
+    },
   )
   .transform((l) => ({
     ...l,

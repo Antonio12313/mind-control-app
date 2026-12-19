@@ -13,6 +13,11 @@ import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
 import { Input } from "@/shared/ui/form";
+import {
+  limparErroCampo,
+  limparErrosFormulario,
+  marcarErroZod,
+} from "@/shared/ui/validacao";
 import "./base.css";
 
 const contaSchema = z.object({
@@ -63,7 +68,10 @@ const novaConta = z
     nova: novaSenha,
     confirmacao: z.string(),
   })
-  .refine((d) => d.nova === d.confirmacao, "As senhas não coincidem.");
+  .refine((d) => d.nova === d.confirmacao, {
+    message: "As senhas não coincidem.",
+    path: ["confirmacao"],
+  });
 
 const recuperarAcesso = z
   .object({
@@ -71,7 +79,10 @@ const recuperarAcesso = z
     nova: novaSenha,
     confirmacao: z.string(),
   })
-  .refine((d) => d.nova === d.confirmacao, "As senhas não coincidem.");
+  .refine((d) => d.nova === d.confirmacao, {
+    message: "As senhas não coincidem.",
+    path: ["confirmacao"],
+  });
 
 const lerDestino = async () => destino.parse(await invoke("destino"));
 const mensagem = (erro: unknown) =>
@@ -114,13 +125,16 @@ function Restaurar({
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (ocupado) return;
+    const form = e.currentTarget;
+    limparErrosFormulario(form);
     aguarde(true);
+    avisar("");
     try {
-      const valor = segredo.parse(new FormData(e.currentTarget).get("segredo"));
+      const valor = segredo.parse(new FormData(form).get("segredo"));
       await invoke("restaurar", { conta: null, segredo: valor, recuperar });
       pronto();
     } catch (error) {
-      avisar(mensagem(error));
+      if (!marcarErroZod(form, error, "segredo")) avisar(mensagem(error));
     } finally {
       aguarde(false);
     }
@@ -419,10 +433,12 @@ export function Base({
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (ocupado) return;
+    const form = e.currentTarget;
+    limparErrosFormulario(form);
     aguarde(true);
     avisar("");
     try {
-      const campo = new FormData(e.currentTarget);
+      const campo = new FormData(form);
       if (criar) {
         const dados = novaConta.parse(Object.fromEntries(campo));
         const c = await invoke<string>("criar", {
@@ -452,7 +468,8 @@ export function Base({
         ir("aberto");
       }
     } catch (e) {
-      avisar(mensagem(e));
+      if (marcarErroZod(form, e, criar ? undefined : "segredo")) avisar("");
+      else avisar(mensagem(e));
     } finally {
       aguarde(false);
     }
@@ -539,7 +556,20 @@ export function Base({
             </Button>
           </div>
         ) : (
-          <form className="base-form" key={tela} onSubmit={enviar}>
+          <form
+            className="base-form"
+            key={tela}
+            onSubmit={enviar}
+            onChange={(e) => {
+              if (
+                e.target instanceof HTMLInputElement &&
+                (e.target.name === "nova" || e.target.name === "confirmacao")
+              )
+                limparErroCampo(
+                  e.currentTarget.querySelector('[name="confirmacao"]'),
+                );
+            }}
+          >
             <h2>
               {criar
                 ? contas.length

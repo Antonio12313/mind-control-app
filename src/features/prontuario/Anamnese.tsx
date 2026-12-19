@@ -1,4 +1,5 @@
 import { Button } from "@/shared/ui/button";
+import { ZodError } from "zod";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   BookOpen,
@@ -18,6 +19,7 @@ import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { dataBr, idade, local } from "@/shared/datas";
 import { confirmar } from "@/shared/confirmar";
+import { marcarErroCampo } from "@/shared/ui/validacao";
 import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
 import { mensagem, type Paciente } from "../pacientes/schema";
@@ -131,10 +133,37 @@ export function EditorAnamnese({
       fechar();
     } catch (e) {
       const aviso = mensagem(e);
-      falha(aviso);
       informar("");
-      if (aviso.includes("Família")) irParaAba("familia");
       ocupar(false);
+      function focarCampo(nome: string, texto: string) {
+        const campo = document.querySelector<HTMLInputElement>(
+          `[name="${nome}"]`,
+        );
+        if (!campo || !marcarErroCampo(campo, texto)) return false;
+        window.requestAnimationFrame(() => campo.focus());
+        falha("");
+        return true;
+      }
+      if (e instanceof ZodError && e.issues[0]?.path[0] === "familia") {
+        const [, indice, campo] = e.issues[0].path;
+        if (typeof indice === "number" && typeof campo === "string") {
+          irParaAba("familia");
+          if (focarCampo(`fam-${indice}-${campo}`, aviso)) return;
+        }
+      }
+      if (aviso.includes("Família")) {
+        irParaAba("familia");
+        const indice = a.familia.findIndex((f) => !f.nome.trim());
+        if (
+          indice >= 0 &&
+          focarCampo(
+            `fam-${indice}-nome`,
+            "Informe o nome do familiar ou remova a linha vazia.",
+          )
+        )
+          return;
+      }
+      falha(aviso);
     }
   }
   function membro(i: number, campos: Partial<Familiar>) {
@@ -449,6 +478,7 @@ export function EditorAnamnese({
                     <div className="anam-familiar-campos">
                       <Campo rotulo="Nome" className="anam-fam-nome">
                         <Input
+                          name={`fam-${i}-nome`}
                           value={f.nome}
                           maxLength={255}
                           onChange={(e) => membro(i, { nome: e.target.value })}
@@ -456,6 +486,7 @@ export function EditorAnamnese({
                       </Campo>
                       <Campo rotulo="Idade" className="anam-fam-idade">
                         <Input
+                          name={`fam-${i}-idade`}
                           type="number"
                           min={0}
                           max={120}

@@ -15,6 +15,11 @@ import { CampoHora, CampoMoeda, moedaInicial } from "@/shared/ui/campos";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { confirmar } from "@/shared/confirmar";
+import {
+  limparErrosFormulario,
+  marcarErroCampo,
+  marcarErroZod,
+} from "@/shared/ui/validacao";
 import { centavos } from "@/shared/format";
 import { hora, dia, local, dataBr } from "@/shared/datas";
 import { formas, origens } from "@/features/dinheiro/schema";
@@ -117,7 +122,10 @@ function Formulario({
   }
   async function prepararFinalizacao(alvo: "Realizada" | "Falta") {
     if (salvando || !s || !formRef.current) return;
-    const form = new FormData(formRef.current);
+    const elemento = formRef.current;
+    if (!elemento.reportValidity()) return;
+    limparErrosFormulario(elemento);
+    const form = new FormData(elemento);
     aguarde(true);
     avisar("");
     try {
@@ -141,13 +149,24 @@ function Formulario({
         dia(data, convenio ? (paciente?.prazo_convenio_dias ?? 0) : 0),
       );
     } catch (e) {
-      avisar(
-        e instanceof ZodError
-          ? "Confira os valores, a data e a hora."
-          : e instanceof Error
+      if (marcarErroZod(elemento, e)) {
+        avisar("");
+      } else if (e instanceof ZodError) {
+        avisar("Confira os valores, a data e a hora.");
+      } else {
+        const texto =
+          e instanceof Error
             ? e.message
-            : "Revise os campos e tente novamente.",
-      );
+            : "Revise os campos e tente novamente.";
+        if (texto.includes("valor maior que zero")) {
+          const campo = elemento.querySelector('[name="valor"]');
+          if (campo && marcarErroCampo(campo, texto)) {
+            avisar("");
+            return;
+          }
+        }
+        avisar(texto);
+      }
     } finally {
       aguarde(false);
     }
@@ -164,7 +183,9 @@ function Formulario({
   }
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const elemento = e.currentTarget;
+    limparErrosFormulario(elemento);
+    const form = new FormData(elemento);
     if (salvando) return;
     aguarde(true);
     try {
@@ -207,13 +228,24 @@ function Formulario({
       definirSujo(false);
       fechar(true);
     } catch (e) {
-      avisar(
-        e instanceof ZodError
-          ? "Confira os valores, a data e a hora."
-          : e instanceof Error
+      if (marcarErroZod(elemento, e)) {
+        avisar("");
+      } else if (e instanceof ZodError) {
+        avisar("Confira os valores, a data e a hora.");
+      } else {
+        const texto =
+          e instanceof Error
             ? e.message
-            : "Revise os campos e tente novamente.",
-      );
+            : "Revise os campos e tente novamente.";
+        if (texto.includes("valor maior que zero")) {
+          const campo = elemento.querySelector('[name="valor"]');
+          if (campo && marcarErroCampo(campo, texto)) {
+            avisar("");
+            return;
+          }
+        }
+        avisar(texto);
+      }
     } finally {
       aguarde(false);
     }
@@ -402,6 +434,7 @@ function Formulario({
                       <input
                         type="radio"
                         name="escolha"
+                        required
                         checked={escolha === v}
                         onChange={() => setEscolha(v)}
                       />{" "}
