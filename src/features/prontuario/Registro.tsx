@@ -26,16 +26,23 @@ export function EditorRegistro({
     () => anterior ?? novoRegistro(dados.sessoes.find((s) => s.id === sessao)),
   );
   const { ocupado, erro, executar } = useAcao();
+  const [sujo, definirSujo] = useState(false);
+  function fecharRegistro() {
+    if (sujo && !window.confirm("Descartar este registro de sessão?")) return;
+    fechar();
+  }
   const escolhas = dados.sessoes.filter(
     (s) =>
+      (s.status === "Realizada" || s.id === r.sessao) &&
       !dados.registros.some((v) => v.sessao === s.id && v.id !== anterior?.id),
   );
   return (
     <Painel
       titulo={anterior ? "Editar registro" : "Novo registro"}
-      fechar={fechar}
+      fechar={fecharRegistro}
     >
       <form
+        onChange={() => definirSujo(true)}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             e.preventDefault();
@@ -46,6 +53,7 @@ export function EditorRegistro({
           e.preventDefault();
           void executar(async () => {
             await salvarRegistro(paciente, r, anterior?.id);
+            definirSujo(false);
             salvo();
           });
         }}

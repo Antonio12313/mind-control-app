@@ -149,12 +149,14 @@ function Resumo({
                   )}
                 </small>
                 <b>{mostrar(l.valor)}</b>
-                <button
-                  className="contorno"
-                  onClick={() => executar(() => emitir(l))}
-                >
-                  Já emiti
-                </button>
+                {!oculto && (
+                  <button
+                    className="contorno"
+                    onClick={() => executar(() => emitir(l))}
+                  >
+                    Já emiti
+                  </button>
+                )}
               </div>
             );
           })}

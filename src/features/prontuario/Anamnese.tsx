@@ -1,10 +1,25 @@
-import { useRef, useState } from "react";
-import { Painel } from "@/shared/ui/base";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  LoaderCircle,
+  Plus,
+  Stethoscope,
+  Trash2,
+  TriangleAlert,
+  User,
+  Users,
+} from "lucide-react";
+import { PainelAmplo } from "@/shared/ui/base";
 import { dataBr, idade, local } from "@/shared/datas";
+import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
 import { mensagem, type Paciente } from "../pacientes/schema";
 import { anamnese, familiar, opcoes, rotulos, type Anamnese } from "./schema";
 import { salvarAnamnese } from "./service";
+import "./anamnese.css";
 
 const percepcoes = [
   "choro",
@@ -13,18 +28,54 @@ const percepcoes = [
   "linguagem",
   "risco",
 ] as const;
-const demandas = [
-  "queixa",
-  "desde",
-  "situacoes",
-  "rede",
-  "expectativas",
-  "objetivos",
-  "medicacao",
-  "substancias",
-] as const;
 const seletores = ["escolaridade", "estado_civil", "cor"] as const;
+const generos = [
+  "",
+  "Feminino",
+  "Masculino",
+  "Não binário",
+  "Outro",
+  "Prefiro não informar",
+];
+const avaliacoes = [
+  { valor: null, texto: "Não avaliado" },
+  { valor: 1, texto: "Sim" },
+  { valor: 0, texto: "Não" },
+] as const;
+const abas = [
+  { id: "identificacao", rotulo: "Identificação", icone: <User /> },
+  { id: "familia", rotulo: "Família", icone: <Users /> },
+  { id: "demandas", rotulo: "Demandas", icone: <ClipboardList /> },
+  { id: "percepcoes", rotulo: "Percepções", icone: <Stethoscope /> },
+] as const;
+type AbaId = (typeof abas)[number]["id"];
+type Demanda =
+  | "queixa"
+  | "desde"
+  | "situacoes"
+  | "rede"
+  | "expectativas"
+  | "objetivos"
+  | "medicacao"
+  | "substancias";
 type Familiar = Anamnese["familia"][number];
+
+function Campo({
+  rotulo,
+  className,
+  children,
+}: {
+  rotulo: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={className ? `anam-campo ${className}` : "anam-campo"}>
+      <span>{rotulo}</span>
+      {children}
+    </label>
+  );
+}
 
 export function EditorAnamnese({
   p,
@@ -36,11 +87,13 @@ export function EditorAnamnese({
   fechar: () => void;
 }) {
   const [a, definir] = useState(() => inicial ?? anamnese.parse({}));
+  const [aba, definirAba] = useState<AbaId>("identificacao");
   const [status, informar] = useState(""),
     [erro, falha] = useState(""),
     [ocupado, ocupar] = useState(false);
   const fila = useRef(Promise.resolve()),
-    alterado = useRef(false);
+    alterado = useRef(false),
+    botoesAba = useRef<Record<string, HTMLButtonElement | null>>({});
   function salvar(dados: Anamnese) {
     informar("Salvando…");
     const escrita = fila.current.then(() => salvarAnamnese(p.id, dados));
@@ -73,8 +126,10 @@ export function EditorAnamnese({
       await salvar({ ...a, rascunho: rascunho ? 1 : 0 });
       fechar();
     } catch (e) {
-      falha(mensagem(e));
+      const aviso = mensagem(e);
+      falha(aviso);
       informar("");
+      if (aviso.includes("Família")) irParaAba("familia");
       ocupar(false);
     }
   }
@@ -83,202 +138,507 @@ export function EditorAnamnese({
       familia: a.familia.map((m, j) => (j === i ? { ...m, ...campos } : m)),
     });
   }
-  const texto = (k: (typeof demandas)[number] | "observacoes") => (
-    <label key={k}>
-      {rotulos[k]}
+  function adicionarFamiliar() {
+    alterar({ familia: [...a.familia, familiar.parse({})] });
+  }
+  function texto(k: Demanda | "observacoes", linhas = 2) {
+    return (
       <textarea
-        rows={2}
-        maxLength={k === "desde" ? 255 : 5000}
+        rows={linhas}
+        maxLength={5000}
         value={a[k]}
         onChange={(e) => alterar({ [k]: e.target.value })}
       />
-    </label>
-  );
+    );
+  }
+  function atalhoSalvar(e: KeyboardEvent<HTMLElement>) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      void concluir(false);
+    }
+  }
+  function navegarAbas(e: KeyboardEvent<HTMLDivElement>) {
+    const atual = abas.findIndex((item) => item.id === aba);
+    let indice = -1;
+    if (e.key === "ArrowRight") indice = (atual + 1) % abas.length;
+    else if (e.key === "ArrowLeft")
+      indice = (atual - 1 + abas.length) % abas.length;
+    else if (e.key === "Home") indice = 0;
+    else if (e.key === "End") indice = abas.length - 1;
+    if (indice < 0) return;
+    e.preventDefault();
+    irParaAba(abas[indice].id, true);
+  }
+  const estadoRascunho =
+    status === "Salvando…"
+      ? "salvando"
+      : status === "Rascunho salvo"
+        ? "salvo"
+        : status === "Rascunho não salvo"
+          ? "falha"
+          : "ocioso";
+  const avaliadas = percepcoes.filter((k) => a[k] !== null).length;
+  const indiceAba = abas.findIndex((item) => item.id === aba);
+  const proximaAba = abas[indiceAba + 1];
+  const opcoesGenero = generos.includes(a.genero)
+    ? generos
+    : [...generos, a.genero];
+  function irParaAba(id: AbaId, focar = false) {
+    definirAba(id);
+    document
+      .getElementById(`anam-painel-${id}`)
+      ?.closest(".amplo-corpo")
+      ?.scrollTo({ top: 0 });
+    if (focar) botoesAba.current[id]?.focus();
+  }
   return (
-    <Painel titulo="Anamnese" fechar={() => void concluir(true)}>
-      <fieldset disabled={ocupado} className="grid gap-3">
-        <section className="grid gap-3">
-          <h2>Identificação</h2>
-          <p>
-            {p.nome}
-            {p.nome_social && " · " + p.nome_social}
-            <br />
-            {p.nascimento && dataBr(p.nascimento) + " · "}
-            {idade(p.nascimento, local())}
-          </p>
-          {(["genero", "ocupacao"] as const).map((k) => (
-            <label key={k}>
-              {rotulos[k]}
-              <input
-                maxLength={255}
-                value={a[k]}
-                onChange={(e) => alterar({ [k]: e.target.value })}
-              />
-            </label>
-          ))}
-          {seletores.map((k) => (
-            <label key={k}>
-              {rotulos[k]}
-              <select
-                value={a[k]}
-                onChange={(e) => alterar({ [k]: e.target.value })}
+    <PainelAmplo
+      titulo={"Anamnese de " + p.nome}
+      fechar={() => void concluir(true)}
+      abas={
+        <div
+          className="anam-abas"
+          role="tablist"
+          aria-label="Seções da anamnese"
+          onKeyDown={navegarAbas}
+        >
+          {abas.map((item) => {
+            const ativa = aba === item.id;
+            const contagem =
+              item.id === "familia"
+                ? a.familia.length
+                : item.id === "percepcoes"
+                  ? avaliadas
+                  : 0;
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  botoesAba.current[item.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`anam-aba-${item.id}`}
+                aria-selected={ativa}
+                aria-controls={`anam-painel-${item.id}`}
+                tabIndex={ativa ? 0 : -1}
+                className="anam-aba"
+                onClick={() => irParaAba(item.id)}
               >
-                {opcoes[k].map((v) => (
+                {item.icone}
+                <span>{item.rotulo}</span>
+                {contagem > 0 && (
+                  <span className="anam-aba-contagem">
+                    {item.id === "percepcoes" ? `${contagem}/5` : contagem}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      }
+      cabecalho={
+        <>
+          <span className="anam-icone" aria-hidden="true">
+            <BookOpen />
+          </span>
+          <div className="anam-cabecalho-texto">
+            <h2>Anamnese</h2>
+            <p className="anam-paciente">
+              <span>{p.nome}</span>
+            </p>
+          </div>
+        </>
+      }
+      rodape={
+        <div className="anam-rodape-conteudo">
+          <div className="anam-rodape-estado">
+            <small
+              role="status"
+              className="anam-status"
+              data-estado={estadoRascunho}
+            >
+              {estadoRascunho === "salvando" && (
+                <LoaderCircle className="anam-girar" aria-hidden="true" />
+              )}
+              {estadoRascunho === "salvo" && <Check aria-hidden="true" />}
+              {estadoRascunho === "falha" && (
+                <TriangleAlert aria-hidden="true" />
+              )}
+              {status ||
+                "Rascunho automático · Ctrl ou ⌘ + Enter salva a anamnese."}
+            </small>
+            <Erro texto={erro} />
+          </div>
+          <div className="anam-rodape-acoes">
+            <button
+              type="button"
+              className="link"
+              disabled={ocupado}
+              onClick={() => void concluir(true)}
+            >
+              Fechar
+            </button>
+            {proximaAba ? (
+              <>
+                <button
+                  type="button"
+                  className="contorno"
+                  disabled={ocupado}
+                  onClick={() => void concluir(false)}
+                >
+                  Salvar anamnese
+                </button>
+                <button
+                  type="button"
+                  className="primario"
+                  disabled={ocupado}
+                  onClick={() => irParaAba(proximaAba.id, true)}
+                >
+                  Próxima: {proximaAba.rotulo}
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="primario"
+                disabled={ocupado}
+                onClick={() => void concluir(false)}
+              >
+                Salvar anamnese
+              </button>
+            )}
+          </div>
+        </div>
+      }
+    >
+      <fieldset
+        disabled={ocupado}
+        className="anam-form"
+        onKeyDown={atalhoSalvar}
+      >
+        <div
+          className="anam-painel"
+          role="tabpanel"
+          id="anam-painel-identificacao"
+          aria-labelledby="anam-aba-identificacao"
+          hidden={aba !== "identificacao"}
+        >
+          <div className="anam-identidade">
+            <span className="anam-identidade-avatar" aria-hidden="true">
+              {iniciais(p.nome)}
+            </span>
+            <div className="anam-identidade-texto">
+              <p className="anam-identidade-nome">
+                {p.nome}
+                {p.nome_social && <span> · {p.nome_social}</span>}
+              </p>
+              <p className="anam-identidade-meta">
+                {p.nascimento && dataBr(p.nascimento) + " · "}
+                {idade(p.nascimento, local())}
+              </p>
+            </div>
+            {p.risco === 1 && (
+              <span className="alerta anam-identidade-risco">
+                <TriangleAlert aria-hidden="true" />
+                Risco de suicídio
+              </span>
+            )}
+          </div>
+          <h3 className="anam-subtitulo">Dados pessoais e sociodemográficos</h3>
+          <div className="anam-grade-identificacao">
+            <Campo rotulo={rotulos.genero} className="anam-col-2">
+              <select
+                value={a.genero}
+                onChange={(e) => alterar({ genero: e.target.value })}
+              >
+                {opcoesGenero.map((v) => (
                   <option key={v} value={v}>
                     {v || "Não informado"}
                   </option>
                 ))}
               </select>
-            </label>
-          ))}
-        </section>
+            </Campo>
+            <Campo rotulo={rotulos.ocupacao} className="anam-col-4">
+              <input
+                maxLength={255}
+                value={a.ocupacao}
+                onChange={(e) => alterar({ ocupacao: e.target.value })}
+              />
+            </Campo>
+            {seletores.map((k) => (
+              <Campo key={k} rotulo={rotulos[k]} className="anam-col-2">
+                <select
+                  value={a[k]}
+                  onChange={(e) => alterar({ [k]: e.target.value })}
+                >
+                  {opcoes[k].map((v) => (
+                    <option key={v} value={v}>
+                      {v || "Não informado"}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            ))}
+          </div>
+        </div>
 
-        <section className="grid gap-3">
-          <h2>Família</h2>
-          {a.familia.map((f, i) => (
-            <fieldset className="painel" key={i}>
-              <legend>Familiar {i + 1}</legend>
-              <label>
-                Nome
-                <input
-                  value={f.nome}
-                  maxLength={255}
-                  onChange={(e) => membro(i, { nome: e.target.value })}
-                />
-              </label>
-              <label>
-                Idade
-                <input
-                  type="number"
-                  min={0}
-                  max={120}
-                  value={f.idade ?? ""}
-                  onChange={(e) =>
-                    membro(i, {
-                      idade:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Parentesco
-                <input
-                  value={f.parentesco}
-                  maxLength={255}
-                  onChange={(e) => membro(i, { parentesco: e.target.value })}
-                />
-              </label>
-              <label>
-                Profissão ou ocupação
-                <input
-                  value={f.ocupacao}
-                  maxLength={255}
-                  onChange={(e) => membro(i, { ocupacao: e.target.value })}
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!f.faz_atendimento}
-                  onChange={(e) =>
-                    membro(i, { faz_atendimento: e.target.checked ? 1 : 0 })
-                  }
-                />{" "}
-                Faz atendimento psicológico
-              </label>
+        <div
+          className="anam-painel"
+          role="tabpanel"
+          id="anam-painel-familia"
+          aria-labelledby="anam-aba-familia"
+          hidden={aba !== "familia"}
+        >
+          <p className="anam-intro">Composição e vínculos familiares</p>
+          {a.familia.length === 0 ? (
+            <div className="anam-familia-vazia">
+              <span className="anam-familia-vazia-icone" aria-hidden="true">
+                <Users />
+              </span>
+              <div>
+                <p className="anam-familia-vazia-titulo">
+                  Nenhum familiar adicionado.
+                </p>
+                <p className="anam-familia-vazia-texto">
+                  Registre quem compõe a rede familiar do paciente.
+                </p>
+              </div>
               <button
                 type="button"
-                className="link"
-                onClick={() => {
-                  if (confirm("Remover este familiar da anamnese?"))
-                    alterar({ familia: a.familia.filter((_, j) => i !== j) });
-                }}
+                className="contorno"
+                onClick={adicionarFamiliar}
               >
-                Remover
+                <Plus aria-hidden="true" />
+                Adicionar familiar
               </button>
-            </fieldset>
-          ))}
-          <button
-            type="button"
-            className="contorno"
-            onClick={() =>
-              alterar({ familia: [...a.familia, familiar.parse({})] })
-            }
-          >
-            Adicionar familiar
-          </button>
-        </section>
-
-        <section className="grid gap-3">
-          <h2>Demandas</h2>
-          {demandas.map(texto)}
-          <label>
-            <input
-              type="checkbox"
-              checked={!!a.acompanhamento}
-              onChange={(e) =>
-                alterar({
-                  acompanhamento: e.target.checked ? 1 : 0,
-                  duracao_anterior: "",
-                })
-              }
-            />{" "}
-            Já fez acompanhamento
-          </label>
-          {!!a.acompanhamento && (
-            <label>
-              Por quanto tempo
-              <input
-                value={a.duracao_anterior}
-                maxLength={255}
-                onChange={(e) => alterar({ duracao_anterior: e.target.value })}
-              />
-            </label>
-          )}
-        </section>
-
-        <section className="grid gap-3">
-          <h2>Percepções</h2>
-          {percepcoes.map((k) => (
-            <label key={k}>
-              {rotulos[k]}
-              <select
-                value={a[k] ?? ""}
-                onChange={(e) =>
-                  alterar({
-                    [k]: e.target.value === "" ? null : Number(e.target.value),
-                  })
-                }
+            </div>
+          ) : (
+            <>
+              <div className="anam-familia-lista">
+                {a.familia.map((f, i) => (
+                  <div
+                    className="anam-familiar"
+                    role="group"
+                    aria-labelledby={`anam-familiar-${i}`}
+                    key={i}
+                  >
+                    <div className="anam-familiar-topo">
+                      <h4 id={`anam-familiar-${i}`}>Familiar {i + 1}</h4>
+                      <button
+                        type="button"
+                        className="anam-remover"
+                        aria-label={`Remover familiar ${i + 1}`}
+                        onClick={() => {
+                          if (confirm("Remover este familiar da anamnese?"))
+                            alterar({
+                              familia: a.familia.filter((_, j) => j !== i),
+                            });
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" />
+                        Remover
+                      </button>
+                    </div>
+                    <div className="anam-familiar-campos">
+                      <Campo rotulo="Nome" className="anam-fam-nome">
+                        <input
+                          value={f.nome}
+                          maxLength={255}
+                          onChange={(e) => membro(i, { nome: e.target.value })}
+                        />
+                      </Campo>
+                      <Campo rotulo="Idade" className="anam-fam-idade">
+                        <input
+                          type="number"
+                          min={0}
+                          max={120}
+                          value={f.idade ?? ""}
+                          onChange={(e) =>
+                            membro(i, {
+                              idade:
+                                e.target.value === ""
+                                  ? null
+                                  : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </Campo>
+                      <Campo
+                        rotulo="Parentesco"
+                        className="anam-fam-parentesco"
+                      >
+                        <input
+                          value={f.parentesco}
+                          maxLength={255}
+                          onChange={(e) =>
+                            membro(i, { parentesco: e.target.value })
+                          }
+                        />
+                      </Campo>
+                      <Campo
+                        rotulo="Profissão ou ocupação"
+                        className="anam-fam-profissao"
+                      >
+                        <input
+                          value={f.ocupacao}
+                          maxLength={255}
+                          onChange={(e) =>
+                            membro(i, { ocupacao: e.target.value })
+                          }
+                        />
+                      </Campo>
+                    </div>
+                    <label className="anam-check anam-fam-check">
+                      <input
+                        type="checkbox"
+                        checked={!!f.faz_atendimento}
+                        onChange={(e) =>
+                          membro(i, {
+                            faz_atendimento: e.target.checked ? 1 : 0,
+                          })
+                        }
+                      />
+                      <span>Faz atendimento psicológico</span>
+                    </label>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="contorno anam-add"
+                onClick={adicionarFamiliar}
               >
-                <option value="">Não avaliado</option>
-                <option value="1">Sim</option>
-                <option value="0">Não</option>
-              </select>
-            </label>
-          ))}
-          {texto("observacoes")}
-        </section>
+                <Plus aria-hidden="true" />
+                Adicionar familiar
+              </button>
+            </>
+          )}
+        </div>
 
-        <small role="status">{status}</small>
-        <Erro texto={erro} />
-        <div className="par">
-          <button
-            type="button"
-            className="link"
-            onClick={() => void concluir(true)}
-          >
-            Fechar
-          </button>
-          <button
-            type="button"
-            className="primario"
-            onClick={() => void concluir(false)}
-          >
-            Salvar anamnese
-          </button>
+        <div
+          className="anam-painel"
+          role="tabpanel"
+          id="anam-painel-demandas"
+          aria-labelledby="anam-aba-demandas"
+          hidden={aba !== "demandas"}
+        >
+          <div className="anam-demandas-grade">
+            <section className="anam-grupo">
+              <h3 className="anam-subtitulo">Queixa e contexto</h3>
+              <div className="anam-campos">
+                <Campo rotulo={rotulos.queixa}>{texto("queixa", 4)}</Campo>
+                <Campo rotulo={rotulos.desde}>
+                  <input
+                    maxLength={255}
+                    value={a.desde}
+                    onChange={(e) => alterar({ desde: e.target.value })}
+                  />
+                </Campo>
+                <Campo rotulo={rotulos.situacoes}>
+                  {texto("situacoes", 3)}
+                </Campo>
+                <Campo rotulo={rotulos.rede}>{texto("rede", 3)}</Campo>
+              </div>
+            </section>
+            <section className="anam-grupo">
+              <h3 className="anam-subtitulo">Cuidado e objetivos</h3>
+              <div className="anam-campos">
+                <Campo rotulo={rotulos.expectativas}>
+                  {texto("expectativas", 3)}
+                </Campo>
+                <Campo rotulo={rotulos.objetivos}>
+                  {texto("objetivos", 3)}
+                </Campo>
+                <div className="anam-duplas">
+                  <Campo rotulo={rotulos.medicacao}>{texto("medicacao")}</Campo>
+                  <Campo rotulo={rotulos.substancias}>
+                    {texto("substancias")}
+                  </Campo>
+                </div>
+                <div className="anam-acompanhamento">
+                  <label className="anam-check">
+                    <input
+                      type="checkbox"
+                      checked={!!a.acompanhamento}
+                      onChange={(e) =>
+                        alterar({
+                          acompanhamento: e.target.checked ? 1 : 0,
+                          duracao_anterior: "",
+                        })
+                      }
+                    />
+                    <span>Já fez acompanhamento</span>
+                  </label>
+                  {!!a.acompanhamento && (
+                    <Campo rotulo={rotulos.duracao_anterior}>
+                      <input
+                        value={a.duracao_anterior}
+                        maxLength={255}
+                        onChange={(e) =>
+                          alterar({ duracao_anterior: e.target.value })
+                        }
+                      />
+                    </Campo>
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div
+          className="anam-painel"
+          role="tabpanel"
+          id="anam-painel-percepcoes"
+          aria-labelledby="anam-aba-percepcoes"
+          hidden={aba !== "percepcoes"}
+        >
+          <p className="anam-intro">Observação clínica inicial</p>
+          <div className="anam-percepcoes-grade">
+            <div className="anam-percepcoes">
+              {percepcoes.map((k) => {
+                const alerta = k === "risco" && a.risco === 1;
+                return (
+                  <div
+                    key={k}
+                    className={
+                      alerta
+                        ? "anam-percepcao anam-percepcao-alerta"
+                        : "anam-percepcao"
+                    }
+                  >
+                    <span className="anam-percepcao-nome">
+                      {alerta && <TriangleAlert aria-hidden="true" />}
+                      {rotulos[k]}
+                    </span>
+                    <div
+                      className="anam-segmento"
+                      role="group"
+                      aria-label={rotulos[k]}
+                    >
+                      {avaliacoes.map((opcao) => (
+                        <button
+                          type="button"
+                          key={opcao.texto}
+                          aria-pressed={a[k] === opcao.valor}
+                          onClick={() => alterar({ [k]: opcao.valor })}
+                        >
+                          {opcao.texto}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <Campo rotulo={rotulos.observacoes} className="anam-observacoes">
+              {texto("observacoes", 6)}
+            </Campo>
+          </div>
         </div>
       </fieldset>
-    </Painel>
+    </PainelAmplo>
   );
 }

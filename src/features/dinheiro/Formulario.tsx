@@ -343,12 +343,21 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
             inicial={conta?.saldo_inicial ?? 0}
             rotulo="Saldo inicial (R$)"
           />
-          <Data
-            nome="data_saldo"
-            inicial={conta?.data_saldo}
-            rotulo="Data do saldo inicial"
-          />
-          <p>Movimentações a partir dessa data entram no saldo.</p>
+          {conta?.data_saldo === "0001-01-01" ? (
+            <>
+              <input type="hidden" name="data_saldo" value="0001-01-01" />
+              <p>Saldo inicial considerado desde o início do histórico.</p>
+            </>
+          ) : (
+            <>
+              <Data
+                nome="data_saldo"
+                inicial={conta?.data_saldo}
+                rotulo="Data do saldo inicial"
+              />
+              <p>Movimentações a partir dessa data entram no saldo.</p>
+            </>
+          )}
         </>
       );
     case "Nova categoria":
@@ -507,14 +516,21 @@ function Campos({ dados: d, acao, escopo, periodo, paciente }: Props) {
 export function Formulario(props: Props) {
   const { acao, dados, periodo, fechar, salvo } = props;
   const [erro, avisar] = useState(""),
-    [salvando, aguardar] = useState(false);
+    [salvando, aguardar] = useState(false),
+    [sujo, definirSujo] = useState(false);
+  function fecharFormulario() {
+    if (sujo && !window.confirm("Descartar as alterações deste formulário?"))
+      return;
+    fechar();
+  }
   const l =
     acao.tipo === "Editar lançamento"
       ? dados.lancamentos.find((l) => l.id === acao.id)
       : undefined;
   return (
-    <Painel titulo={acao.tipo} fechar={fechar}>
+    <Painel titulo={acao.tipo} fechar={fecharFormulario}>
       <form
+        onChange={() => definirSujo(true)}
         onSubmit={async (e) => {
           e.preventDefault();
           const campos: Record<string, unknown> = {};
@@ -538,6 +554,7 @@ export function Formulario(props: Props) {
           aguardar(true);
           try {
             await gravar(dados, acao, campos, periodo);
+            definirSujo(false);
             salvo();
           } catch (err) {
             const falha = err instanceof z.ZodError ? err.issues[0] : null;

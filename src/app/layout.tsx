@@ -10,7 +10,6 @@ import {
   Sun,
   Moon,
   Monitor,
-  LockKeyhole,
   LogOut,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -68,7 +67,10 @@ export function Layout({
   useEffect(() => {
     function atalho(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === "k") {
+        if (
+          e.key.toLowerCase() === "k" &&
+          !document.querySelector("dialog[open]")
+        ) {
           e.preventDefault();
           ir("Busca");
         }
@@ -119,26 +121,15 @@ export function Layout({
           <span>Ajustes</span>
         </button>
         {bloquear && (
-          <>
-            <button
-              title="Sair ou trocar de conta"
-              aria-label="Sair ou trocar de conta"
-              data-dica="Sair / trocar"
-              onClick={bloquear}
-            >
-              <LogOut />
-              <span>Sair / trocar</span>
-            </button>
-            <button
-              title="Bloquear"
-              aria-label="Bloquear"
-              data-dica="Bloquear"
-              onClick={bloquear}
-            >
-              <LockKeyhole />
-              <span>Bloquear</span>
-            </button>
-          </>
+          <button
+            title="Sair ou trocar de conta"
+            aria-label="Sair ou trocar de conta"
+            data-dica="Sair / trocar"
+            onClick={bloquear}
+          >
+            <LogOut />
+            <span>Sair / trocar</span>
+          </button>
         )}
         <Separator className="my-2" />
         <div className="controles">

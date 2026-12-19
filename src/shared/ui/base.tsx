@@ -19,7 +19,10 @@ export function Painel({
     <dialog
       ref={ref}
       aria-label={titulo}
-      onCancel={fechar}
+      onCancel={(e) => {
+        e.preventDefault();
+        fechar();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) fechar();
       }}
@@ -33,6 +36,59 @@ export function Painel({
         </header>
         {children}
       </section>
+    </dialog>
+  );
+}
+export function PainelAmplo({
+  titulo,
+  cabecalho,
+  abas,
+  rodape,
+  fechar,
+  children,
+}: {
+  titulo: string;
+  cabecalho: ReactNode;
+  abas?: ReactNode;
+  rodape?: ReactNode;
+  fechar: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="dialogo-amplo"
+      aria-label={titulo}
+      onCancel={(e) => {
+        e.preventDefault();
+        fechar();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) fechar();
+      }}
+    >
+      <div className="amplo-caixa">
+        <header className="amplo-cabecalho">
+          <div className="amplo-titulo">{cabecalho}</div>
+          <button
+            type="button"
+            className="amplo-fechar"
+            aria-label="Fechar"
+            onClick={fechar}
+          >
+            <X />
+          </button>
+        </header>
+        {abas && <div className="amplo-abas">{abas}</div>}
+        <div className="amplo-corpo">{children}</div>
+        {rodape && <footer className="amplo-rodape">{rodape}</footer>}
+      </div>
     </dialog>
   );
 }

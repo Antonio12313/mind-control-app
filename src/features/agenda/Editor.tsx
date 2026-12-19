@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ZodError } from "zod";
 import { Painel } from "@/shared/ui/base";
 import { CampoData } from "@/shared/ui/CampoData";
@@ -95,12 +95,60 @@ function Formulario({
   const [erro, avisar] = useState(""),
     [salvando, aguarde] = useState(false),
     [sujo, definirSujo] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const falta = acao === "Falta",
     finalizar = falta || acao === "Realizada";
   function mudar(a: string) {
     trocar(a);
     avisar("");
     setEscolha(a === "Realizada" && convenio ? "Pendente" : "");
+  }
+  async function prepararFinalizacao(alvo: "Realizada" | "Falta") {
+    if (salvando || !s || !formRef.current) return;
+    const form = new FormData(formRef.current);
+    aguarde(true);
+    avisar("");
+    try {
+      const n = valor.trim() ? centavos.parse(valor.replace(/^-/, "")) : null;
+      await editar(
+        s.id,
+        {
+          data,
+          inicio: minutos(String(form.get("hora"))),
+          paciente: p,
+          duracao: Number(form.get("duracao")),
+          valor: n,
+          observacoes: String(form.get("notas")),
+        },
+        form.has("proximas"),
+      );
+      definirSujo(false);
+      trocar(alvo);
+      setEscolha(alvo === "Realizada" && convenio ? "Pendente" : "");
+      setVencimento(
+        dia(data, convenio ? (paciente?.prazo_convenio_dias ?? 0) : 0),
+      );
+    } catch (e) {
+      avisar(
+        e instanceof ZodError
+          ? "Confira os valores, a data e a hora."
+          : e instanceof Error
+            ? e.message
+            : "Revise os campos e tente novamente.",
+      );
+    } finally {
+      aguarde(false);
+    }
+  }
+  function verFicha() {
+    if (!s) return;
+    if (
+      sujo &&
+      acao !== "Salvo" &&
+      !window.confirm("Descartar as alterações desta sessão?")
+    )
+      return;
+    ficha(s.paciente);
   }
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -212,12 +260,16 @@ function Formulario({
           <button onClick={() => fechar(true)}>Agora não</button>
         </div>
       ) : (
-        <form onSubmit={enviar} onChange={() => definirSujo(true)}>
+        <form
+          ref={formRef}
+          onSubmit={enviar}
+          onChange={() => definirSujo(true)}
+        >
           {finalizar && s ? (
             <>
-              <h2 className="serif">{s.nome}</h2>
+              <h2 className="serif">{paciente?.nome ?? s.nome}</h2>
               <p>
-                {dataBr(s.data)} · {hora(s.inicio)} · {paciente?.tipo}
+                {dataBr(data)} · {convenio ? "Convênio" : "Particular"}
               </p>
             </>
           ) : (
@@ -413,11 +465,16 @@ function Formulario({
                   <button
                     type="button"
                     className="contorno"
-                    onClick={() => mudar("Realizada")}
+                    disabled={salvando}
+                    onClick={() => void prepararFinalizacao("Realizada")}
                   >
                     Concluir sessão
                   </button>
-                  <button type="button" onClick={() => mudar("Falta")}>
+                  <button
+                    type="button"
+                    disabled={salvando}
+                    onClick={() => void prepararFinalizacao("Falta")}
+                  >
                     Registrar falta
                   </button>
                   <button type="button" onClick={() => alterar("Cancelada")}>
@@ -429,7 +486,7 @@ function Formulario({
                   Voltar para agendada
                 </button>
               )}
-              <button type="button" onClick={() => ficha(s.paciente)}>
+              <button type="button" onClick={verFicha}>
                 Ver ficha
               </button>
               <button type="button" onClick={() => alterar("Excluir")}>

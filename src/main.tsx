@@ -1,11 +1,20 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { isTauri } from "@tauri-apps/api/core";
 import { Base } from "./app/Base";
 import App from "./App";
 import "@/styles/app.css";
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <Base>{(bloquear) => <App bloquear={bloquear} />}</Base>
-  </React.StrictMode>,
-);
+async function iniciar() {
+  if (!isTauri() && import.meta.env.DEV) {
+    const { prepararNavegador } = await import("./dev/navegador");
+    await prepararNavegador();
+  }
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <Base>{(bloquear) => <App bloquear={bloquear} />}</Base>
+    </React.StrictMode>,
+  );
+}
+
+void iniciar();

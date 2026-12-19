@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { dataBr, dataIso, local, mes, dia, titulo } from "@/shared/datas";
 
@@ -17,6 +17,14 @@ export function CampoData({
   const [periodo, mudar] = useState(mes(value || local()));
   const popup = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const anterior = useRef(value);
+  useEffect(() => {
+    if (value && value !== anterior.current) {
+      set("");
+      input.current?.setCustomValidity("");
+    }
+    anterior.current = value;
+  }, [value]);
   const primeiro = periodo + "-01";
   function escolher(iso: string) {
     onChange(iso);

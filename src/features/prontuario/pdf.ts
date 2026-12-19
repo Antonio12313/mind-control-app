@@ -111,7 +111,7 @@ export async function gerarPdf(p: Paciente, prontuario: Prontuario) {
 export async function exportar(p: Paciente, dados: Prontuario) {
   const pdf = await gerarPdf(p, dados);
   if (isTauri())
-    return invoke<boolean>("exportar_pdf", { bytes: Array.from(pdf) });
+    return invoke<string>("exportar_pdf", { bytes: Array.from(pdf) });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([new Uint8Array(pdf)], { type: "application/pdf" }),
@@ -119,5 +119,5 @@ export async function exportar(p: Paciente, dados: Prontuario) {
   a.download = "prontuario.pdf";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return true;
+  return "Downloads/prontuario.pdf";
 }

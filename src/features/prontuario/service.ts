@@ -13,6 +13,7 @@ const sessao = z.object({
   id: identificador,
   data: z.iso.date(),
   inicio: z.int(),
+  status: z.enum(["Agendada", "Realizada", "Cancelada", "Falta"]),
 });
 export async function carregar(id: number) {
   const dados = await repo.carregar(identificador.parse(id));
@@ -55,10 +56,20 @@ export async function salvarRegistro(
   const r = registro.parse(dados);
   identificador.parse(paciente);
   identificador.optional().parse(id);
-  if (r.sessao && !(await repo.validarVinculo(paciente, r.sessao, id)).length)
-    throw new Aviso(
-      "Escolha uma sessão deste paciente que ainda não tenha registro.",
-    );
+  if (r.sessao) {
+    const vinculo = (await repo.validarVinculo(paciente, r.sessao, id)) as {
+      id: number;
+      data: string;
+    }[];
+    if (!vinculo.length)
+      throw new Aviso(
+        "Escolha uma sessão deste paciente que ainda não tenha registro.",
+      );
+    if (vinculo[0].data !== r.data)
+      throw new Aviso(
+        "A data do registro deve ser a data da sessão vinculada.",
+      );
+  }
   await repo.gravarRegistro(paciente, r, id);
 }
 export function excluirRegistro(paciente: number, id: number) {

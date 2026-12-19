@@ -9,7 +9,7 @@ export function carregarPacientes(id?: number) {
     `SELECT p.*, a.risco,a.rascunho,
  (SELECT s.data || ' ' || printf('%02d:%02d',s.inicio/60,s.inicio%60) FROM sessoes s
  WHERE s.paciente=p.id AND s.status='Agendada' AND (s.data,s.inicio)>=(?,?) ORDER BY s.data,s.inicio LIMIT 1) proxima,
- (SELECT count(*) FROM lancamentos l WHERE l.paciente=p.id AND l.status='Pendente') pendencias
+ (SELECT count(*) FROM lancamentos l WHERE l.paciente=p.id AND l.status='Pendente' AND l.natureza='Receita') pendencias
  FROM pacientes p LEFT JOIN anamneses a ON a.paciente=p.id WHERE ? IS NULL OR p.id=?`,
     [
       local(data),

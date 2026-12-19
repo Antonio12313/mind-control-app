@@ -98,9 +98,11 @@ function Aviso({ texto }: { texto: string }) {
 function Restaurar({
   pronto,
   cancelar,
+  ajustes = false,
 }: {
   pronto: () => void;
   cancelar: () => void;
+  ajustes?: boolean;
 }) {
   const [recuperar, mudar] = useState(false),
     [erro, avisar] = useState(""),
@@ -123,10 +125,9 @@ function Restaurar({
     <form className="base-form" onSubmit={enviar}>
       <h2>Restaurar uma cópia</h2>
       <p>
-        Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia
-        restaurada entra como uma conta restaurada; se você estiver em uma
-        conta, o app guarda o estado atual antes da troca. Depois, entre com a
-        senha da cópia ou redefina a senha usando o código.
+        {ajustes
+          ? "Selecione a pasta da cópia que contém clinica.db e chaves.json. Os dados e a senha desta conta serão substituídos pelos da cópia; o estado atual fica guardado apenas na pasta interna de segurança. Depois, entre novamente com a senha da cópia."
+          : "Selecione a pasta da cópia que contém clinica.db e chaves.json. A cópia restaurada entra como uma nova conta restaurada. Depois, entre com a senha da cópia ou redefina a senha usando o código."}
       </p>
       <label>
         <input
@@ -231,6 +232,7 @@ export function Seguranca() {
       </div>
       {restaurar && (
         <Restaurar
+          ajustes
           cancelar={() => mudar(false)}
           pronto={() => window.location.reload()}
         />
@@ -278,6 +280,7 @@ export function Base({
     [codigo, setCodigo] = useState(""),
     [erro, avisar] = useState(""),
     [ocupado, aguarde] = useState(false),
+    [copiado, definirCopiado] = useState(false),
     [minutosBloqueio, definirMinutos] = useState(10);
   const nativo = isTauri();
 
@@ -348,7 +351,15 @@ export function Base({
   }, [nativo, tela]);
 
   useEffect(() => {
-    if (!nativo || !(tela === "aberto" || tela === "codigo")) return;
+    if (!nativo || tela !== "codigo") return;
+    const ping = () => void invoke("atividade").catch(() => {});
+    ping();
+    const timer = window.setInterval(ping, 30_000);
+    return () => window.clearInterval(timer);
+  }, [nativo, tela]);
+
+  useEffect(() => {
+    if (!nativo || tela !== "aberto") return;
     let ultimo = Date.now(),
       enviado = 0;
     function verificar() {
@@ -447,7 +458,27 @@ export function Base({
         <span className="base-logo" role="img" aria-label="Sencia Clínica" />
         {tela === "carregando" ? (
           erro ? (
-            <Aviso texto={erro} />
+            <div className="base-form">
+              <Aviso texto={erro} />
+              <button
+                className="primario"
+                onClick={() => {
+                  avisar("");
+                  void carregarContas().catch((e) => avisar(mensagem(e)));
+                }}
+              >
+                Tentar novamente
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  avisar("");
+                  ir("restaurar");
+                }}
+              >
+                Restaurar uma cópia
+              </button>
+            </div>
           ) : (
             <p>Abrindo…</p>
           )
@@ -465,15 +496,37 @@ export function Base({
               você perderá o acesso aos dados desta conta.
             </p>
             <code>{codigo}</code>
-            <button className="contorno" onClick={() => window.print()}>
-              <Printer />
-              Imprimir código
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button className="contorno" onClick={() => window.print()}>
+                <Printer />
+                Imprimir código
+              </button>
+              <button
+                className="contorno"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(codigo)
+                    .then(() => definirCopiado(true))
+                    .catch(() =>
+                      avisar("Não foi possível copiar. Anote o código."),
+                    );
+                }}
+              >
+                {copiado ? "Código copiado" : "Copiar código"}
+              </button>
+            </div>
             <button
               className="primario"
               onClick={() => {
-                setCodigo("");
-                ir("aberto");
+                if (
+                  window.confirm(
+                    "Você já guardou o código de recuperação? Sem ele, não será possível recuperar esta conta se esquecer a senha.",
+                  )
+                ) {
+                  definirCopiado(false);
+                  setCodigo("");
+                  ir("aberto");
+                }
               }}
             >
               Guardei o código
@@ -561,7 +614,7 @@ export function Base({
                   type="password"
                   name="segredo"
                   required
-                  autoFocus={contas.length === 0}
+                  autoFocus
                   autoComplete="off"
                 />
               </label>

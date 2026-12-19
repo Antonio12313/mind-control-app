@@ -32,6 +32,15 @@ export function salvar(tabela: Tabela, dados: Linha, id?: number) {
     },
   ]);
 }
+export function apagarFatura(cartao: number, mes: string) {
+  return executarTransacao([
+    {
+      sql: "DELETE FROM faturas WHERE cartao=? AND mes=?",
+      params: [cartao, mes],
+    },
+  ]);
+}
+
 export function apagarTransferencia(id: number) {
   return executarTransacao([
     { sql: "DELETE FROM transferencias WHERE id=?", params: [id] },

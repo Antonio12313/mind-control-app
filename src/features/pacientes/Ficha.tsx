@@ -9,6 +9,7 @@ import {
   Pencil,
   CalendarPlus,
   FileDown,
+  NotebookPen,
   Trash2,
 } from "lucide-react";
 import { dataBr, idade, local } from "@/shared/datas";
@@ -27,6 +28,7 @@ import {
   resumo,
 } from "../prontuario/service";
 import type { Historico } from "../prontuario/schema";
+import "./ficha.css";
 
 type Props = {
   id: number;
@@ -110,23 +112,23 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
           <ArrowLeft />
           Pacientes
         </button>
-        <header className="topo ficha">
+        <header className="topo ficha ficha-topo">
           <div className="flex items-center gap-4 min-w-0">
             <div className="avatar shrink-0">{iniciais(nome)}</div>
             <div className="min-w-0">
               <h1 className="serif truncate" title={nome}>
                 {nome}
               </h1>
-              <p className="flex-wrap">
-                {idade(p.nascimento, local())}{" "}
+              <p className="ficha-meta">
+                <span>{idade(p.nascimento, local())}</span>
                 {p.telefone && (
-                  <>
+                  <span className="ficha-meta-item">
                     <Phone />
                     {p.telefone}
-                  </>
-                )}{" "}
+                  </span>
+                )}
                 {p.risco === 1 && (
-                  <span className="alerta">
+                  <span className="alerta ficha-risco">
                     <TriangleAlert />
                     Risco de suicídio
                   </span>
@@ -156,47 +158,75 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
       ) : (
         <>
           {a ? (
-            <details className="painel">
+            <details className="painel ficha-anamnese">
               <summary>
-                <BookOpen />
-                Anamnese{" "}
-                <small>
+                <span className="ficha-anamnese-icone" aria-hidden="true">
+                  <BookOpen />
+                </span>
+                <span className="ficha-anamnese-nome">Anamnese</span>
+                <small
+                  className={
+                    a.rascunho
+                      ? "ficha-selo ficha-selo-rascunho"
+                      : "ficha-selo ficha-selo-atualizada"
+                  }
+                >
+                  <span className="ficha-selo-ponto" aria-hidden="true" />
                   {a.rascunho ? "Rascunho" : "Atualizada"} em{" "}
                   {dataBr(dados.atualizacao!)}
                 </small>
                 <ChevronDown />
               </summary>
-              <dl className="grid grid-cols-2 gap-4">
-                {resumo(a).map(([campo, v]) => (
-                  <div key={campo}>
-                    <dt>
-                      <small>{campo}</small>
-                    </dt>
-                    <dd className="serif whitespace-pre-wrap wrap-anywhere">
-                      {v}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <button className="contorno mt-5" onClick={() => abrir(true)}>
-                {a.rascunho ? "Continuar anamnese" : "Editar anamnese"}
-              </button>
+              <div className="ficha-anamnese-corpo">
+                <dl className="ficha-resumo">
+                  {resumo(a).map(([campo, v]) => (
+                    <div
+                      key={campo}
+                      className={
+                        v === "Não informado" || v === "Não avaliado"
+                          ? "ficha-resumo-vazio"
+                          : undefined
+                      }
+                    >
+                      <dt>
+                        <small>{campo}</small>
+                      </dt>
+                      <dd className="serif whitespace-pre-wrap wrap-anywhere">
+                        {v}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  className="contorno ficha-anamnese-editar"
+                  onClick={() => abrir(true)}
+                >
+                  <Pencil />
+                  {a.rascunho ? "Continuar anamnese" : "Editar anamnese"}
+                </button>
+              </div>
             </details>
           ) : (
-            <div className="painel par">
-              <p>Nenhuma anamnese preenchida.</p>
-              <button className="link" onClick={() => abrir(true)}>
+            <div className="painel ficha-vazia">
+              <span className="ficha-vazia-icone" aria-hidden="true">
+                <BookOpen />
+              </span>
+              <div className="ficha-vazia-texto">
+                <h2>Anamnese</h2>
+                <p>Nenhuma anamnese preenchida.</p>
+              </div>
+              <button className="contorno" onClick={() => abrir(true)}>
                 <BookOpen />
                 Preencher anamnese
               </button>
             </div>
           )}
-          <header className="secao">
+          <header className="secao ficha-registros-topo">
             <h2>Registros de sessão</h2>
             <div className="acoes">
               <button
                 className="link"
-                disabled={ocupado || (!a && !dados.registros.length)}
+                disabled={ocupado}
                 onClick={() => {
                   if (
                     confirm(
@@ -205,9 +235,10 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                   )
                     void executar(async () => {
                       const { exportar } = await import("../prontuario/pdf");
+                      const arquivo = await exportar(p, dados);
                       avisar(
-                        (await exportar(p, dados))
-                          ? "PDF exportado."
+                        arquivo
+                          ? `PDF salvo em ${arquivo}`
                           : "Exportação cancelada.",
                       );
                     });
@@ -240,49 +271,59 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
               </button>
             </p>
           )}
-          {!dados.registros.length && (
-            <p>Selecione Novo registro para anotar o atendimento.</p>
-          )}
-          {dados.registros.map((r) => (
-            <article className="registro" key={r.id}>
-              <time>
-                {dataBr(r.data)}
-                {r.editado_em && <small className="block">Editado</small>}
-              </time>
-              <div className="min-w-0 wrap-anywhere">
-                <h3 className="serif">{r.demanda}</h3>
-                <small>
-                  {r.chegou && "Chegou " + r.chegou}
-                  {r.humor && " Humor " + r.humor}
-                  {(r.chegou || r.humor) && r.saiu && <ArrowRight />}
-                  {r.saiu && "Saiu " + r.saiu}
-                </small>
-                <p className="serif whitespace-pre-wrap">{r.anotacoes}</p>
+          <div className="ficha-registros">
+            {!dados.registros.length && (
+              <div className="painel ficha-vazia ficha-vazia-registros">
+                <span className="ficha-vazia-icone" aria-hidden="true">
+                  <NotebookPen />
+                </span>
+                <div className="ficha-vazia-texto">
+                  <p>Selecione Novo registro para anotar o atendimento.</p>
+                </div>
               </div>
-              <div className="acoes">
-                <button className="link" onClick={() => editar(r)}>
-                  <Pencil />
-                  Editar
-                </button>
-                <button
-                  title="Excluir registro"
-                  aria-label="Excluir registro"
-                  disabled={ocupado}
-                  onClick={() => {
-                    if (confirm("Excluir este registro de sessão?"))
-                      void executar(async () => {
-                        await excluirRegistro(id, r.id);
-                        guardar(r);
-                        recarregar();
-                        avisar("");
-                      });
-                  }}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            </article>
-          ))}
+            )}
+            {dados.registros.map((r) => (
+              <article className="registro" key={r.id}>
+                <time>
+                  {dataBr(r.data)}
+                  {r.editado_em && <small className="block">Editado</small>}
+                </time>
+                <div className="min-w-0 wrap-anywhere">
+                  <h3 className="serif">{r.demanda}</h3>
+                  <small className="ficha-registro-humor">
+                    {r.chegou && "Chegou " + r.chegou}
+                    {r.humor && " Humor " + r.humor}
+                    {(r.chegou || r.humor) && r.saiu && <ArrowRight />}
+                    {r.saiu && "Saiu " + r.saiu}
+                  </small>
+                  <p className="serif whitespace-pre-wrap">{r.anotacoes}</p>
+                </div>
+                <div className="acoes">
+                  <button className="link" onClick={() => editar(r)}>
+                    <Pencil />
+                    Editar
+                  </button>
+                  <button
+                    title="Excluir registro"
+                    aria-label="Excluir registro"
+                    className="ficha-excluir"
+                    disabled={ocupado}
+                    onClick={() => {
+                      if (confirm("Excluir este registro de sessão?"))
+                        void executar(async () => {
+                          await excluirRegistro(id, r.id);
+                          guardar(r);
+                          recarregar();
+                          avisar("");
+                        });
+                    }}
+                  >
+                    <Trash2 />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
           {anamnese && (
             <EditorAnamnese
               p={p}

@@ -148,10 +148,13 @@ export function Hoje({
     480,
     ...ativas.map((s) => Math.floor(s.inicio / 60) * 60),
   );
-  const fim = Math.max(
-    agenda ? 1140 : 900,
-    ...ativas.map((s) => Math.ceil((s.inicio + s.duracao) / 60) * 60),
-    !agenda ? Math.min(1440, Math.ceil((agora + 1) / 60) * 60) : 0,
+  const fim = Math.min(
+    1440,
+    Math.max(
+      agenda ? 1140 : 900,
+      ...ativas.map((s) => Math.ceil((s.inicio + s.duracao) / 60) * 60),
+      !agenda ? Math.min(1440, Math.ceil((agora + 1) / 60) * 60) : 0,
+    ),
   );
   const dias = Array.from({ length: semana ? 7 : 1 }, (_, i) => dia(de, i));
   const abrirData = (d: string) => {

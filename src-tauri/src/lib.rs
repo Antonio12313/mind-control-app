@@ -201,11 +201,30 @@ async fn exportar_csv(banco: State<'_, Banco>, conteudo: String) -> Resulta<bool
     exportar(&banco, "financeiro.csv", "csv", conteudo.as_bytes()).await
 }
 #[tauri::command]
-async fn exportar_pdf(banco: State<'_, Banco>, bytes: Vec<u8>) -> Resulta<bool> {
+async fn exportar_pdf(
+    app: tauri::AppHandle,
+    banco: State<'_, Banco>,
+    bytes: Vec<u8>,
+) -> Resulta<String> {
     if !bytes.starts_with(b"%PDF-") {
         return Err("PDF inválido. Gere o arquivo novamente.");
     }
-    exportar(&banco, "prontuario.pdf", "pdf", &bytes).await
+    acessar(&banco)?.banco()?;
+    let pasta = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().document_dir())
+        .map_err(|_| "Não consegui encontrar a pasta Downloads ou Documentos.")?;
+    std::fs::create_dir_all(&pasta)
+        .map_err(|_| "Não consegui acessar a pasta de destino do PDF.")?;
+    let instante = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis();
+    let arquivo = pasta.join(format!("sencia-prontuario-{instante}.pdf"));
+    std::fs::write(&arquivo, bytes)
+        .map_err(|_| "Não consegui salvar o PDF. Confira o espaço em disco e as permissões.")?;
+    Ok(arquivo.to_string_lossy().to_string())
 }
 
 fn vigiar(banco: &Banco) {

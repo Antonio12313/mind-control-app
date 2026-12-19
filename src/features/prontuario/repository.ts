@@ -13,7 +13,7 @@ export async function carregar(id: number) {
       [id],
     ),
     consultar(
-      "SELECT id,data,inicio FROM sessoes WHERE paciente=? ORDER BY data DESC,inicio DESC",
+      "SELECT id,data,inicio,status FROM sessoes WHERE paciente=? ORDER BY data DESC,inicio DESC",
       [id],
     ),
   ]);
@@ -43,7 +43,7 @@ export function gravarAnamnese(id: number, { familia, ...dados }: Anamnese) {
 }
 export function validarVinculo(paciente: number, sessao: number, id?: number) {
   return consultar(
-    "SELECT id FROM sessoes WHERE id=? AND paciente=? AND NOT EXISTS (SELECT 1 FROM registros_sessao WHERE sessao=? AND id<>?)",
+    "SELECT id,data FROM sessoes WHERE id=? AND paciente=? AND NOT EXISTS (SELECT 1 FROM registros_sessao WHERE sessao=? AND id<>?)",
     [sessao, paciente, sessao, id ?? 0],
   );
 }

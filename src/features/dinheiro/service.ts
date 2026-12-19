@@ -315,6 +315,18 @@ export function gravar(
     }
   }
 }
+export function desfazerFatura(cartao: number, periodo: string) {
+  return repo.apagarFatura(s.id.parse(cartao), s.periodo.parse(periodo));
+}
+
+export function desfazerReembolso(id: number) {
+  return repo.salvar(
+    "parcelas",
+    { reembolsada_em: null, conta: null },
+    s.id.parse(id),
+  );
+}
+
 export function excluirTransferencia(id: number) {
   return repo.apagarTransferencia(s.id.parse(id));
 }

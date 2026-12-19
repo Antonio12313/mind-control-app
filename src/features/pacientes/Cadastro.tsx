@@ -40,8 +40,14 @@ export function EditorPaciente({
   salvo: () => void;
 }) {
   const [tipo, alterar] = useState(p?.tipo ?? "Particular"),
-    [data, definir] = useState(p?.nascimento ?? "");
+    [data, definir] = useState(p?.nascimento ?? ""),
+    [sujo, definirSujo] = useState(false);
   const { erro, ocupado, executar } = useAcao();
+  function fecharCadastro() {
+    if (sujo && !window.confirm("Descartar as alterações deste cadastro?"))
+      return;
+    fechar();
+  }
   const texto = (
     chave:
       | "nome"
@@ -66,14 +72,19 @@ export function EditorPaciente({
     </label>
   );
   return (
-    <Painel titulo={p ? "Editar paciente" : "Novo paciente"} fechar={fechar}>
+    <Painel
+      titulo={p ? "Editar paciente" : "Novo paciente"}
+      fechar={fecharCadastro}
+    >
       <form
         autoComplete="off"
+        onChange={() => definirSujo(true)}
         onSubmit={(e) => {
           e.preventDefault();
           const dados = Object.fromEntries(new FormData(e.currentTarget));
           void executar(async () => {
             await salvarPaciente({ ...dados, nascimento: data }, p?.id);
+            definirSujo(false);
             salvo();
           });
         }}

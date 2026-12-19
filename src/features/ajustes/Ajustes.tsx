@@ -7,7 +7,13 @@ import { carregarProfissional, salvarProfissional } from "./service";
 type Profissional = { nome: string; crp: string; tempo_bloqueio: number };
 type Conta = { id: string; nome: string; usuario: string };
 
-export function Ajustes({ bloquear }: { bloquear?: () => void }) {
+export function Ajustes({
+  bloquear,
+  oculto = false,
+}: {
+  bloquear?: () => void;
+  oculto?: boolean;
+}) {
   const [dados, definir] = useState<Profissional>();
   const [erro, avisar] = useState("");
   const [salvo, confirmar] = useState(false);
@@ -62,11 +68,31 @@ export function Ajustes({ bloquear }: { bloquear?: () => void }) {
           <p>Dados da profissional e cópias de segurança do consultório.</p>
         </div>
       </header>
-      {!dados ? (
-        erro ? (
-          <p role="alert" className="alerta">
-            {erro}
+      {oculto ? (
+        <div className="painel">
+          <p>
+            Nome, CRP e contas estão ocultos pelo modo de privacidade. Mostre os
+            nomes e valores para editar os ajustes.
           </p>
+        </div>
+      ) : !dados ? (
+        erro ? (
+          <div className="painel">
+            <p role="alert" className="alerta">
+              {erro}
+            </p>
+            <button
+              className="contorno"
+              onClick={() => {
+                avisar("");
+                void carregarProfissional().then(definir, () =>
+                  avisar("Não foi possível abrir os ajustes."),
+                );
+              }}
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : (
           <p role="status">Carregando ajustes…</p>
         )
@@ -116,9 +142,7 @@ export function Ajustes({ bloquear }: { bloquear?: () => void }) {
       <section className="painel base-config">
         <h2>Contas</h2>
         {contas.map((c) => (
-          <p key={c.id}>
-            {c.nome} · @{c.usuario}
-          </p>
+          <p key={c.id}>{oculto ? "Conta" : `${c.nome} · @${c.usuario}`}</p>
         ))}
         <p>
           Cada conta tem o próprio banco criptografado. Para entrar em outra

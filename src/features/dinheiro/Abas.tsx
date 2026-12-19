@@ -5,6 +5,8 @@ import { Novo } from "@/shared/ui/base";
 import type { Dados, Escopo } from "./schema";
 import {
   alternarFixa,
+  desfazerFatura,
+  desfazerReembolso,
   divida,
   excluirTransferencia,
   saldo,
@@ -79,15 +81,17 @@ export function Contas({
           </span>
           <time>{dataBr(t.data)}</time>
           <b>{mostrar(t.valor)}</b>
-          <button
-            className="link"
-            onClick={() => {
-              if (confirm("Excluir esta transferência?"))
-                executar(() => excluirTransferencia(t.id));
-            }}
-          >
-            Excluir
-          </button>
+          {!oculto && (
+            <button
+              className="link"
+              onClick={() => {
+                if (confirm("Excluir esta transferência?"))
+                  executar(() => excluirTransferencia(t.id));
+              }}
+            >
+              Excluir
+            </button>
+          )}
         </div>
       ))}
       {!transferencias.length && (
@@ -107,12 +111,14 @@ export function Contas({
             Dia {f.dia} · {f.ativa ? "Ativa" : "Pausada"}
           </small>
           <b>{mostrar(f.valor)}</b>
-          <button
-            className="link"
-            onClick={() => executar(() => alternarFixa(f))}
-          >
-            {f.ativa ? "Pausar" : "Retomar"}
-          </button>
+          {!oculto && (
+            <button
+              className="link"
+              onClick={() => executar(() => alternarFixa(f))}
+            >
+              {f.ativa ? "Pausar" : "Retomar"}
+            </button>
+          )}
         </div>
       ))}
       {!fixas.length && (
@@ -238,7 +244,7 @@ export function Reembolsos({
 }
 
 export function Cartao(props: Props) {
-  const { d, abrir, periodo, mostrar, oculto } = props;
+  const { d, abrir, executar, periodo, mostrar, oculto } = props;
   return (
     <>
       <header className="secao">
@@ -284,11 +290,25 @@ export function Cartao(props: Props) {
               </div>
               <b>{mostrar(soma(itens))}</b>
               {pagamento ? (
-                <span className="verde">Paga em {dataBr(pagamento)}</span>
+                <span className="verde">
+                  Paga em {dataBr(pagamento)}
+                  {!oculto && (
+                    <button
+                      className="link"
+                      onClick={() => {
+                        if (confirm("Desfazer o pagamento desta fatura?"))
+                          executar(() => desfazerFatura(c.id, periodo));
+                      }}
+                    >
+                      Desfazer
+                    </button>
+                  )}
+                </span>
               ) : (
                 !!itens.length && (
                   <button
                     className="contorno"
+                    disabled={oculto}
                     onClick={() => abrir({ tipo: "Paguei a fatura", id: c.id })}
                   >
                     Paguei a fatura
@@ -305,6 +325,20 @@ export function Cartao(props: Props) {
                     : (d.pessoas.find((i) => i.id === p.pessoa)?.nome ??
                       "Minha")}
                   {p.reembolsada_em && " · Reembolsada"}
+                  {p.reembolsada_em && !oculto && (
+                    <>
+                      {" "}
+                      <button
+                        className="link"
+                        onClick={() => {
+                          if (confirm("Desfazer o reembolso desta parcela?"))
+                            executar(() => desfazerReembolso(p.id));
+                        }}
+                      >
+                        Desfazer
+                      </button>
+                    </>
+                  )}
                 </small>
                 <small>
                   {p.numero}/{p.numero_parcelas}
