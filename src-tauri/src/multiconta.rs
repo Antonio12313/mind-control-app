@@ -88,7 +88,7 @@ fn validar_conta(
 
 pub struct Gerenciador {
     raiz: PathBuf,
-    _instancia: File,
+    instancia: File,
     indice: Indice,
     ativa: Option<(String, Cofre)>,
 }
@@ -137,7 +137,7 @@ impl Gerenciador {
 
         Ok(Self {
             raiz,
-            _instancia: instancia,
+            instancia,
             indice,
             ativa: None,
         })
@@ -200,6 +200,10 @@ impl Gerenciador {
         if let Some((_, mut cofre)) = self.ativa.take() {
             cofre.bloquear();
         }
+    }
+
+    pub fn liberar_instancia(&self) {
+        let _ = self.instancia.unlock();
     }
 
     pub fn atual(&self) -> Resulta<Conta> {

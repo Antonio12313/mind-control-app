@@ -2,6 +2,7 @@ import { Button } from "@/shared/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { confirmar } from "@/shared/confirmar";
+import { Atualizacoes } from "@/app/Atualizacao";
 import { Seguranca } from "@/app/Base";
 import { Input } from "@/shared/ui/form";
 import {
@@ -509,6 +510,7 @@ export function Ajustes({ oculto = false }: { oculto?: boolean }) {
       )}
       {!oculto && <ContaAjustes />}
       <Seguranca />
+      <Atualizacoes />
     </>
   );
 }

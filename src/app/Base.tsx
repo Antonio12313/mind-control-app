@@ -20,6 +20,7 @@ import {
   marcarErroCampo,
   marcarErroZod,
 } from "@/shared/ui/validacao";
+import { AvisoAtualizacao } from "./Atualizacao";
 import "./base.css";
 
 const contaSchema = z.object({
@@ -464,7 +465,10 @@ export function Base({
     return (
       <>
         {children(bloquear)}
-        <AlertaCopia />
+        <div className="base-avisos">
+          <AvisoAtualizacao />
+          <AlertaCopia />
+        </div>
       </>
     );
 

@@ -1,3 +1,4 @@
+mod atualizacao;
 mod banco;
 mod chaves;
 mod cofre;
@@ -296,6 +297,7 @@ fn vigiar(banco: &Banco) {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let raiz = app
                 .path()
@@ -341,7 +343,10 @@ pub fn run() {
             restaurar,
             confirmar,
             exportar_csv,
-            exportar_pdf
+            exportar_pdf,
+            atualizacao::versao,
+            atualizacao::procurar_atualizacao,
+            atualizacao::instalar_atualizacao
         ])
         .build(tauri::generate_context!())
         .expect("Não foi possível abrir o aplicativo.")

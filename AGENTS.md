@@ -18,7 +18,7 @@ Aplicativo local para uma psicóloga em um computador Windows ou macOS. Usar por
 - Testar os serviços com Vitest e SQLite em memória, aplicando as mesmas migrations numeradas de `src-tauri/migrations`. Cada bug corrigido recebe um teste de regressão.
 - Dinheiro em centavos inteiros. Datas locais em `DD/MM/YYYY` na interface, PDF e CSV, `YYYY-MM-DD` no banco. Usar `HH:mm` sem UTC e centralizar conversões em `shared/datas`. Evitar controles nativos de data que variam pelo sistema.
 - Sem Docker. Zod substitui Form Requests. Na Fase 2, usar Argon2id para proteger a chave do banco e prever recuperação por código. Não guardar dados clínicos em logs, notificações, títulos ou localStorage. Não usar dados reais antes de validar a proteção e a restauração.
-- Usar caminhos relativos e APIs de diretório do Tauri. Aplicativo offline, recursos locais e permissões mínimas. Manter o desenho da marca em `marca/`. Usar Realizada e Convênio.
+- Usar caminhos relativos e APIs de diretório do Tauri. Aplicativo offline, recursos locais e permissões mínimas. A única exceção de rede é a consulta de atualização no GitHub, feita pelo Rust e sem dados do usuário. Manter o desenho da marca em `marca/`. Usar Realizada e Convênio.
 - Em fases de interface, conferir teclado, foco, movimento reduzido, temas, janela mínima de 900 × 650, estados vazios, erros e carregamento.
 
 ## Comandos na raiz

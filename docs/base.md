@@ -7,6 +7,21 @@
 
 Cada computador mantém seu próprio banco. Antes de inserir dados reais, ative o FileVault no Mac ou o BitLocker no Windows e teste a restauração com um cadastro fictício. O aplicativo não sincroniza o banco entre máquinas.
 
+## Atualização automática
+
+Ao entrar na conta, e a cada 6 horas com o aplicativo aberto, ele consulta o GitHub para saber se há versão nova. É o único acesso do aplicativo à internet, e nenhum dado de paciente é enviado. Sem internet, tudo continua funcionando e nenhum aviso aparece.
+
+Quando houver versão nova, clique em **Atualizar agora** no aviso ou em **Ajustes → Atualizações**. O aplicativo baixa o arquivo, confere a assinatura, guarda a cópia pendente, fecha e abre de novo. Os dados ficam no lugar. A primeira versão com esse recurso (0.2.0) precisa ser instalada pelo instalador.
+
+### Publicar uma versão nova
+
+1. Atualize `version` no `package.json` (única fonte do número) e escreva as mudanças em `docs/novidades.md`, em linguagem simples.
+2. Faça o commit, crie a tag com o mesmo número e envie: `git tag v0.2.1 && git push origin v0.2.1`.
+3. O GitHub Actions (**Publicar versão**) testa, gera e assina os instaladores e deixa um rascunho em **Releases**.
+4. Confira o rascunho e clique em **Publish release**. Só então os aplicativos instalados recebem o aviso.
+
+A chave privada fica em `~/.tauri/sencia.key` e no segredo `TAURI_SIGNING_PRIVATE_KEY` do repositório. Nunca a envie ao Git. **Se ela for perdida, os aplicativos já instalados não aceitam mais atualizações** e será preciso reinstalar pelo instalador. Se o repositório virar privado, as atualizações param.
+
 ## Primeiro uso e cópias
 
 1. Crie uma conta com nome, usuário e uma senha longa e exclusiva. Imprima o código de recuperação e guarde-o separado do computador. Ele aparece uma única vez. **Perder a senha e o código impede a recuperação dos dados daquela conta.**

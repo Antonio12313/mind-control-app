@@ -1,0 +1,5 @@
+- Atualização dentro do aplicativo, sem baixar instalador.
+- Tela de atendimento com rascunho automático.
+- Histórico único na ficha, com busca.
+- Pessoas do paciente: família, responsáveis e contato de emergência em um só lugar.
+- Motivo de atender menor de idade sem responsável.

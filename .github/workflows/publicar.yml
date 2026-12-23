@@ -1,0 +1,70 @@
+# Builds signed installers when a version tag (v0.2.0) is pushed and leaves a
+# draft release. Installed apps only see the update after the draft is published.
+name: Publicar versão
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  instaladores:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            plataforma: windows-x86_64
+            pacotes: nsis
+          - os: macos-latest
+            plataforma: darwin-aarch64
+            pacotes: app,dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.18.0
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Windows'
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: "5.40"
+          distribution: strawberry
+      - run: node scripts/publicar.mjs conferir "${{ github.ref_name }}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: pnpm tauri build --bundles ${{ matrix.pacotes }} --config src-tauri/publicar.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+      - run: node scripts/publicar.mjs reunir ${{ matrix.plataforma }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.plataforma }}
+          path: publicacao/
+          if-no-files-found: error
+  rascunho:
+    needs: instaladores
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          path: publicacao
+          merge-multiple: true
+      - run: node scripts/publicar.mjs manifesto "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" publicacao/*
+          --draft --verify-tag
+          --title "Sencia Clínica $GITHUB_REF_NAME"
+          --notes-file docs/novidades.md
+        env:
+          GH_TOKEN: ${{ github.token }}
