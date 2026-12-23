@@ -28,7 +28,7 @@ export type Sessao = {
   registro: number | null;
 };
 export type Conta = { id: number; nome: string; tipo: string };
-const selecao = `SELECT s.*,coalesce(nullif(p.nome_social,''),p.nome) nome,a.risco,l.status pagamento,r.id registro FROM sessoes s JOIN pacientes p ON s.paciente=p.id LEFT JOIN anamneses a ON a.paciente=p.id LEFT JOIN registros_sessao r ON r.sessao=s.id LEFT JOIN lancamentos l ON l.sessao=s.id`;
+const selecao = `SELECT s.*,coalesce(nullif(p.nome_social,''),p.nome) nome,a.risco,l.status pagamento,r.id registro FROM sessoes s JOIN pacientes p ON s.paciente=p.id LEFT JOIN risco_atual a ON a.paciente=p.id LEFT JOIN registros_sessao r ON r.sessao=s.id LEFT JOIN lancamentos l ON l.sessao=s.id`;
 export const sessoes = (inicio: string, fim: string) =>
   consultar<Sessao>(
     selecao + " WHERE s.data BETWEEN ? AND ? ORDER BY s.data,s.inicio",
@@ -54,7 +54,7 @@ export const proximas = (s: Sessao) =>
     [s.serie, s.data, s.inicio],
   );
 const selecaoPaciente =
-  "SELECT p.id,coalesce(nullif(p.nome_social,''),p.nome) nome,p.tipo,p.valor_sessao,p.convenio_id,c.nome convenio_nome,c.valor_sessao convenio_valor_sessao,c.duracao_sessao convenio_duracao_sessao,c.prazo_dias convenio_prazo_dias,p.arquivado_em,a.risco FROM pacientes p LEFT JOIN convenios c ON c.id=p.convenio_id LEFT JOIN anamneses a ON a.paciente=p.id";
+  "SELECT p.id,coalesce(nullif(p.nome_social,''),p.nome) nome,p.tipo,p.valor_sessao,p.convenio_id,c.nome convenio_nome,c.valor_sessao convenio_valor_sessao,c.duracao_sessao convenio_duracao_sessao,c.prazo_dias convenio_prazo_dias,p.arquivado_em,a.risco FROM pacientes p LEFT JOIN convenios c ON c.id=p.convenio_id LEFT JOIN risco_atual a ON a.paciente=p.id";
 export const pacientes = () =>
   consultar<Paciente>(
     selecaoPaciente + " WHERE p.arquivado_em IS NULL ORDER BY nome",

@@ -3,6 +3,8 @@ import { Aviso, identificador, pessoas } from "../pacientes/schema";
 import { dataBr, dia, local } from "@/shared/datas";
 import {
   anamnese,
+  avaliacaoRisco,
+  avaliacaoSalva,
   familiar,
   familiarCompleto,
   rascunho,
@@ -46,6 +48,7 @@ export async function carregar(id: number) {
       : null,
     registros: historico.array().parse(dados.registros),
     sessoes,
+    avaliacoes: avaliacaoSalva.array().parse(dados.avaliacoes),
   };
 }
 export type Prontuario = Awaited<ReturnType<typeof carregar>>;
@@ -60,6 +63,23 @@ export function salvarAnamnese(id: number, dados: unknown, digitando = false) {
     familiarCompleto.parse(a);
   }
   return repo.gravarAnamnese(identificador.parse(id), a);
+}
+export async function salvarAvaliacao(
+  paciente: number,
+  dados: unknown,
+  id?: number,
+) {
+  await repo.gravarAvaliacao(
+    identificador.parse(paciente),
+    avaliacaoRisco.parse(dados),
+    identificador.optional().parse(id),
+  );
+}
+export function excluirAvaliacao(paciente: number, id: number) {
+  return repo.apagarAvaliacao(
+    identificador.parse(paciente),
+    identificador.parse(id),
+  );
 }
 export function novoRegistro(s?: { data: string; id: number }) {
   return {

@@ -1,3 +1,4 @@
+import { local } from "@/shared/datas";
 import { z } from "zod";
 import { novoId } from "@/shared/id";
 import { bit, contato, identificador } from "../pacientes/schema";
@@ -108,6 +109,37 @@ export const anamnese = z.object({
   rascunho: bit.default(1),
 });
 export type Anamnese = z.infer<typeof anamnese>;
+export const niveisRisco = [
+  "Sem risco identificado",
+  "Baixo",
+  "Moderado",
+  "Alto",
+] as const;
+const textoRisco = z
+  .string()
+  .trim()
+  .max(5000, "Diminua o tamanho do texto.")
+  .default("");
+const camposRisco = z.object({
+  data: z.iso.date("Informe uma data válida."),
+  nivel: z.enum(niveisRisco, "Escolha o nível de risco."),
+  observado: textoRisco,
+  conduta: textoRisco,
+});
+export const avaliacaoRisco = camposRisco
+  .refine((v) => v.data <= local(), {
+    message: "A data não pode ser futura.",
+    path: ["data"],
+  })
+  .refine((v) => v.nivel === niveisRisco[0] || v.conduta, {
+    message: "Descreva a conduta tomada.",
+    path: ["conduta"],
+  });
+export const avaliacaoSalva = camposRisco.extend({
+  id: identificador,
+  editado_em: z.string().nullable(),
+});
+export type AvaliacaoRisco = z.infer<typeof avaliacaoSalva>;
 export const humores = [
   "Ótimo",
   "Bem",

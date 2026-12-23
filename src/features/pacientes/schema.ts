@@ -79,6 +79,7 @@ export const paciente = cadastro.extend({
   id: identificador,
   arquivado_em: z.string().nullable(),
   risco: bit.nullable(),
+  nivel_risco: z.string().nullable(),
   rascunho: bit.nullable(),
   proxima: z.string().nullable(),
   pendencias: z.number().int(),
@@ -117,6 +118,9 @@ export const pessoaEntrada = pessoaLida
     path: ["papeis"],
   });
 export type Paciente = z.infer<typeof paciente>;
+export const rotuloRisco = (p: Paciente) =>
+  "Risco de suicídio" +
+  (p.nivel_risco ? " · " + p.nivel_risco.toLowerCase() : "");
 export const nomeDe = (p: Paciente) => p.nome_social || p.nome;
 
 export class Aviso extends Error {}

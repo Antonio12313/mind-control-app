@@ -1,6 +1,8 @@
 import { it, expect } from "vitest";
 import { bancoTeste } from "@/shared/db/teste";
 import {
+  cadastrarRapido,
+  nomeRepetido,
   arquivar,
   excluirPaciente,
   filtrar,
@@ -109,4 +111,18 @@ it("aceita menor sem responsável e preserva o motivo ao editar o cadastro", asy
   });
   await salvarSemResponsavel(2, " ");
   expect((await pacientes(2))[0].sem_responsavel).toBeNull();
+});
+
+it("cadastra rápido só com nome e telefone e reconhece nome repetido", async () => {
+  await salvarPaciente({ nome: "Ana" });
+  const id = await cadastrarRapido("José Lima", "");
+  expect((await pacientes(id))[0]).toMatchObject({
+    nome: "José Lima",
+    telefone: null,
+    tipo: "Particular",
+  });
+  expect(await nomeRepetido(" jose lima ")).toBe(true);
+  expect(await nomeRepetido("José")).toBe(false);
+  await expect(cadastrarRapido(" ", "")).rejects.toThrow("nome");
+  await expect(cadastrarRapido("Rui", "123")).rejects.toThrow("DDD");
 });

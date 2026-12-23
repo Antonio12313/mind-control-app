@@ -6,11 +6,11 @@ const agora = "datetime('now','localtime')";
 export function carregarPacientes(id?: number) {
   const data = new Date();
   return consultar<Paciente>(
-    `SELECT p.*, a.risco,a.rascunho,
+    `SELECT p.*, k.risco,k.nivel nivel_risco,a.rascunho,
  (SELECT s.data || ' ' || printf('%02d:%02d',s.inicio/60,s.inicio%60) FROM sessoes s
  WHERE s.paciente=p.id AND s.status='Agendada' AND (s.data,s.inicio)>=(?,?) ORDER BY s.data,s.inicio LIMIT 1) proxima,
  (SELECT count(*) FROM lancamentos l WHERE l.paciente=p.id AND l.status='Pendente' AND l.natureza='Receita') pendencias
- FROM pacientes p LEFT JOIN anamneses a ON a.paciente=p.id WHERE ? IS NULL OR p.id=?`,
+ FROM pacientes p LEFT JOIN anamneses a ON a.paciente=p.id LEFT JOIN risco_atual k ON k.paciente=p.id WHERE ? IS NULL OR p.id=?`,
     [
       local(data),
       data.getHours() * 60 + data.getMinutes(),
@@ -98,6 +98,10 @@ export function gravar(
     ...(motivo ? [comandoSemResponsavel(motivo, id)] : []),
   ]);
 }
+export const ultimoCadastro = () =>
+  consultar<{ id: number }>("SELECT max(id) id FROM pacientes").then(
+    ([linha]) => linha.id,
+  );
 export function definirArquivo(id: number, arquivar: boolean) {
   return executarTransacao([
     {
@@ -110,8 +114,8 @@ export function historico(id: number) {
   return consultar(
     `SELECT 1 FROM sessoes WHERE paciente=? UNION ALL SELECT 1 FROM registros_sessao WHERE paciente=?
  UNION ALL SELECT 1 FROM anamneses WHERE paciente=? UNION ALL SELECT 1 FROM lancamentos WHERE paciente=?
- UNION ALL SELECT 1 FROM rascunhos_registro WHERE paciente=? LIMIT 1`,
-    [id, id, id, id, id],
+ UNION ALL SELECT 1 FROM rascunhos_registro WHERE paciente=? UNION ALL SELECT 1 FROM avaliacoes_risco WHERE paciente=? LIMIT 1`,
+    [id, id, id, id, id, id],
   );
 }
 export function apagar(id: number) {

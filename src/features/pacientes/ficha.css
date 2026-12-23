@@ -277,6 +277,69 @@ details.ficha-anamnese[open] summary {
   border-radius: 10px;
 }
 
+/* Avaliação de risco */
+.painel.risco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+}
+.risco > svg {
+  color: var(--suave);
+}
+.risco[data-alerta] {
+  border-color: var(--alerta);
+}
+.risco[data-alerta] > svg {
+  color: var(--alerta);
+}
+.risco-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.risco-texto h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.risco-conduta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.risco-niveis {
+  display: grid;
+  gap: 8px;
+}
+.risco-niveis legend {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 560;
+}
+.risco-niveis label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.risco-avaliacao {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.risco-avaliacao + .risco-avaliacao {
+  border-top: 1px solid var(--borda);
+}
+.risco-avaliacao header {
+  margin: 0;
+}
+.risco-avaliacao h3 {
+  font-size: 16px;
+}
+
 /* Pessoas do paciente */
 .pessoas {
   padding-block: 4px;

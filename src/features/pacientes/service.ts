@@ -81,6 +81,17 @@ export async function salvarPaciente(
     );
   await repo.gravar(p, id, vinculada, semResponsavel.parse(motivo));
 }
+// Creates a patient with only name and phone, to be completed later in the record.
+export async function cadastrarRapido(nome: string, telefone: string) {
+  await salvarPaciente({ nome, telefone });
+  return repo.ultimoCadastro();
+}
+export async function nomeRepetido(nome: string) {
+  const alvo = simplificar(nome.trim());
+  return (await pacientes()).some((p) =>
+    [p.nome, p.nome_social].some((n) => n && simplificar(n.trim()) === alvo),
+  );
+}
 export function arquivar(id: number, estado: boolean) {
   return repo.definirArquivo(
     identificador.parse(id),

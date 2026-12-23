@@ -19,6 +19,7 @@ const MIGRACOES: &[&str] = &[
     include_str!("../migrations/004_lancamentos_convenio.sql"),
     include_str!("../migrations/005_pessoas_e_rascunhos.sql"),
     include_str!("../migrations/006_sem_responsavel.sql"),
+    include_str!("../migrations/007_avaliacoes_risco.sql"),
 ];
 const OPERACAO: &str =
     "Não foi possível salvar ou consultar os dados. Confira os campos e tente novamente.";
@@ -324,6 +325,31 @@ mod testes {
                 .len(),
             1
         );
+        drop(db);
+        std::fs::remove_dir_all(raiz).unwrap();
+    }
+
+    #[test]
+    fn ponte_grava_avaliacao_e_le_o_risco_atual() {
+        let raiz = std::env::temp_dir().join(format!("sencia-risco-{}", rand::random::<u64>()));
+        std::fs::create_dir(&raiz).unwrap();
+        let chave = Chave::new(crate::chaves::aleatorio());
+        let mut db = conectar(&raiz, &chave, true).unwrap();
+        migrar(&mut db, |_| Ok(())).unwrap();
+        let comando = |sql: &str| Comando {
+            sql: sql.into(),
+            params: vec![],
+        };
+        executar(&mut db, vec![
+            comando("INSERT INTO pacientes(nome) VALUES ('Teste')"),
+            comando("INSERT INTO anamneses(paciente,risco) VALUES(1,0) ON CONFLICT(paciente) DO UPDATE SET risco=excluded.risco"),
+            comando("INSERT INTO anamneses(paciente,risco) VALUES(1,NULL) ON CONFLICT(paciente) DO UPDATE SET risco=excluded.risco"),
+            comando("INSERT INTO avaliacoes_risco(paciente,data,nivel,conduta) VALUES(1,'2026-01-10','Alto','Retorno')"),
+        ])
+        .unwrap();
+        let linhas = consultar(&mut db, "SELECT p.nome,k.risco,k.nivel FROM pacientes p LEFT JOIN risco_atual k ON k.paciente=p.id", vec![]).unwrap();
+        assert_eq!(linhas[0]["risco"], 1);
+        assert_eq!(linhas[0]["nivel"], "Alto");
         drop(db);
         std::fs::remove_dir_all(raiz).unwrap();
     }

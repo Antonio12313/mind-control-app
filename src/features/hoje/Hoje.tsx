@@ -12,6 +12,7 @@ import {
   TriangleAlert,
   CircleAlert,
   CalendarDays,
+  Plus,
 } from "lucide-react";
 import { dataBr, hora, titulo, dia, local, mes } from "@/shared/datas";
 import { Novo, Linha, Abas, Painel } from "@/shared/ui/base";
@@ -44,6 +45,7 @@ type Resolver = {
   pendenteMes: number;
 };
 const pos = (min: number) => "calc(" + min / 60 + " * var(--hora))";
+const contagem = (n: number) => (n === 1 ? "1 sessão" : `${n} sessões`);
 const comecoSemana = (data: string) =>
   dia(data, -((new Date(data + "T12:00").getDay() + 6) % 7));
 
@@ -264,11 +266,10 @@ export function Hoje({
               )}
             </header>
           )}
-          {!(agenda && semana) && (
-            <small className="dica">
-              Clique em um horário livre para agendar.
-            </small>
-          )}
+          <small className="dica">
+            Passe o mouse em um espaço livre para ver o horário e clique para
+            agendar.
+          </small>
           {!agendaAtual ? (
             <p role="status">Carregando agenda…</p>
           ) : erroAgenda && !lista ? (
@@ -319,13 +320,30 @@ export function Hoje({
                       const destaque =
                         d === hoje ? proxima(sessoes, agora) : undefined;
                       return (
-                        <div key={d}>
+                        <div
+                          key={d}
+                          className={semana && d === hoje ? "coluna-hoje" : ""}
+                        >
                           {semana && (
                             <Button
-                              className={"dia " + (d === hoje ? "link" : "")}
+                              className="dia"
+                              aria-current={d === hoje ? "date" : undefined}
+                              aria-label={`${titulo(d, { weekday: "long" })}, ${dataBr(d)}, ${contagem(sessoes.length)}. Ver o dia`}
+                              title={dataBr(d)}
                               onClick={() => abrirData(d)}
                             >
-                              {titulo(d, { weekday: "short" })} {dataBr(d)}
+                              <span>
+                                {titulo(d, { weekday: "short" }).replace(
+                                  ".",
+                                  "",
+                                )}
+                              </span>
+                              <strong>{Number(d.slice(8))}</strong>
+                              <small>
+                                {sessoes.length
+                                  ? contagem(sessoes.length)
+                                  : "Livre"}
+                              </small>
                             </Button>
                           )}
                           <div
@@ -336,52 +354,41 @@ export function Hoje({
                               { length: (fim - inicio) / 60 },
                               (_, j) => {
                                 const m = inicio + j * 60;
-                                const ocupado = sessoes.some(
-                                  (s) =>
-                                    s.inicio < m + 60 &&
-                                    m < s.inicio + s.duracao,
-                                );
                                 return (
-                                  <Button
+                                  <div
                                     key={m}
                                     className="hora"
-                                    tabIndex={ocupado ? -1 : 0}
-                                    aria-hidden={ocupado || undefined}
                                     style={{
                                       top: pos(m - inicio),
                                       height: pos(60),
                                     }}
-                                    aria-label={
-                                      "Agendar em " +
-                                      dataBr(d) +
-                                      " às " +
-                                      hora(m)
-                                    }
-                                    onClick={(e) => {
-                                      const rect =
-                                        e.currentTarget.getBoundingClientRect();
-                                      abrir({
-                                        data: d,
-                                        inicio:
-                                          m +
-                                          (e.detail
-                                            ? Math.max(
-                                                0,
-                                                Math.min(
-                                                  3,
-                                                  Math.floor(
-                                                    ((e.clientY - rect.top) *
-                                                      4) /
-                                                      rect.height,
-                                                  ),
-                                                ),
-                                              ) * 15
-                                            : 0),
-                                      });
-                                    }}
                                   >
                                     {!i && <span>{hora(m)}</span>}
-                                  </Button>
+                                    {[m, m + 30]
+                                      .filter(
+                                        (v) =>
+                                          !sessoes.some(
+                                            (s) =>
+                                              s.inicio < v + 30 &&
+                                              v < s.inicio + s.duracao,
+                                          ),
+                                      )
+                                      .map((v) => (
+                                        <Button
+                                          key={v}
+                                          className={
+                                            v === m ? "vaga" : "vaga meia"
+                                          }
+                                          aria-label={`Agendar em ${dataBr(d)} às ${hora(v)}`}
+                                          onClick={() =>
+                                            abrir({ data: d, inicio: v })
+                                          }
+                                        >
+                                          <Plus aria-hidden="true" />
+                                          {hora(v)}
+                                        </Button>
+                                      ))}
+                                  </div>
                                 );
                               },
                             )}
@@ -423,11 +430,34 @@ export function Hoje({
                                         aria-label={rotulo}
                                         title={rotulo}
                                       >
-                                        <span>
-                                          {hora(s.inicio)} · {nome(s)} ·{" "}
-                                          {estado}
-                                          {s.risco && !oculto ? " · Risco" : ""}
-                                        </span>
+                                        <strong
+                                          className={
+                                            s.duracao < 45 ? "uma-linha" : ""
+                                          }
+                                        >
+                                          {s.risco === 1 && !oculto && (
+                                            <TriangleAlert className="alerta" />
+                                          )}
+                                          {nome(s)}
+                                        </strong>
+                                        <small>
+                                          {hora(s.inicio)} – {final}
+                                        </small>
+                                        {feita && (
+                                          <small className="verde">
+                                            <CheckCircle2 />
+                                            Realizada
+                                          </small>
+                                        )}
+                                        {atrasou && (
+                                          <small className="alerta">
+                                            <CircleAlert />
+                                            Concluir
+                                          </small>
+                                        )}
+                                        {s.status === "Falta" && (
+                                          <small>Falta</small>
+                                        )}
                                       </Button>
                                     ) : (
                                       <article
@@ -551,7 +581,7 @@ export function Hoje({
                               >
                                 {!semana && <span>{hora(agora)}</span>}
                                 <i />
-                                <strong>Agora</strong>
+                                {!semana && <strong>Agora</strong>}
                               </div>
                             )}
                           </div>
@@ -559,37 +589,6 @@ export function Hoje({
                       );
                     })}
                   </div>
-                  {semana && (
-                    <div className="lista-semana">
-                      {dias.map((d) => (
-                        <section key={d}>
-                          <header>
-                            <Button
-                              className="link"
-                              onClick={() => abrirData(d)}
-                            >
-                              {titulo(d, { weekday: "long" })}, {dataBr(d)}
-                            </Button>
-                            <Button onClick={() => abrir({ data: d })}>
-                              Agendar
-                            </Button>
-                          </header>
-                          {ativas
-                            .filter((s) => s.data === d)
-                            .map((s) => (
-                              <Linha
-                                key={s.id}
-                                acao={() => abrir({ s, data: d })}
-                              >
-                                {hora(s.inicio)} · {nome(s)} ·{" "}
-                                {atrasada(s) ? "Sem conclusão" : s.status}
-                                {s.risco && !oculto ? " · Risco" : ""}
-                              </Linha>
-                            ))}
-                        </section>
-                      ))}
-                    </div>
-                  )}
                   {lista
                     .filter((s) => s.status === "Cancelada")
                     .map((s) => (

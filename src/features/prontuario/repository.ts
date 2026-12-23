@@ -4,7 +4,7 @@ import { carregarPessoas } from "../pacientes/repository";
 import type { Anamnese, Historico, Rascunho, Registro } from "./schema";
 const agora = "datetime('now','localtime')";
 export async function carregar(id: number) {
-  const [[anamnese], pessoas, registros, sessoes, rascunhos] =
+  const [[anamnese], pessoas, registros, sessoes, rascunhos, avaliacoes] =
     await Promise.all([
       consultar("SELECT * FROM anamneses WHERE paciente=?", [id]),
       carregarPessoas(id),
@@ -20,8 +20,12 @@ export async function carregar(id: number) {
         "SELECT id,registro,dados FROM rascunhos_registro WHERE paciente=? ORDER BY atualizado_em DESC",
         [id],
       ),
+      consultar(
+        "SELECT id,data,nivel,observado,conduta,editado_em FROM avaliacoes_risco WHERE paciente=? ORDER BY data DESC,id DESC",
+        [id],
+      ),
     ]);
-  return { anamnese, pessoas, registros, sessoes, rascunhos };
+  return { anamnese, pessoas, registros, sessoes, rascunhos, avaliacoes };
 }
 export function gravarAnamnese(id: number, { familia, ...dados }: Anamnese) {
   const campos = Object.keys(dados);
@@ -65,6 +69,31 @@ export function gravarAnamnese(id: number, { familia, ...dados }: Anamnese) {
     }),
   ]);
 }
+export function gravarAvaliacao(
+  paciente: number,
+  v: { data: string; nivel: string; observado: string; conduta: string },
+  id?: number,
+) {
+  const valores = [v.data, v.nivel, v.observado, v.conduta];
+  return executarTransacao([
+    id
+      ? {
+          sql: `UPDATE avaliacoes_risco SET data=?,nivel=?,observado=?,conduta=?,editado_em=${agora} WHERE paciente=? AND id=?`,
+          params: [...valores, paciente, id],
+        }
+      : {
+          sql: "INSERT INTO avaliacoes_risco(data,nivel,observado,conduta,paciente) VALUES(?,?,?,?,?)",
+          params: [...valores, paciente],
+        },
+  ]);
+}
+export const apagarAvaliacao = (paciente: number, id: number) =>
+  executarTransacao([
+    {
+      sql: "DELETE FROM avaliacoes_risco WHERE paciente=? AND id=?",
+      params: [paciente, id],
+    },
+  ]);
 export function validarVinculo(paciente: number, sessao: number, id?: number) {
   return consultar(
     "SELECT id,data FROM sessoes WHERE id=? AND paciente=? AND NOT EXISTS (SELECT 1 FROM registros_sessao WHERE sessao=? AND id<>?)",

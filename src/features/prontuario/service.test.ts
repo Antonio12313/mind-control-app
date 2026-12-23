@@ -18,11 +18,13 @@ import {
   carregar,
   descartarRascunho,
   desfazer,
+  excluirAvaliacao,
   excluirRegistro,
   linhaDoTempo,
   novoRegistro,
   resumo,
   salvarAnamnese,
+  salvarAvaliacao,
   salvarRascunho,
   salvarRegistro,
   sessaoSugerida,
@@ -284,4 +286,59 @@ it("reúne faltas, observações e registros no histórico e sugere a sessão", 
   expect(chaves("")).toEqual(["r1", "s2"]);
   expect(chaves("insonia")).toEqual(["r1"]);
   expect(chaves("MENSAGEM")).toEqual(["s2"]);
+});
+
+it("mantém o histórico de risco e nunca esconde um risco mais novo da anamnese", async () => {
+  const atual = async () => {
+    const [p] = await pacientes(1);
+    return [p.risco, p.nivel_risco];
+  };
+  const horario = (campo: string, valor: string) =>
+    executarTransacao([{ sql: `UPDATE ${campo}=?`, params: [valor] }]);
+  const base = { data: "2026-01-10", observado: "Relato" };
+  expect(await atual()).toEqual([null, null]);
+  await expect(
+    salvarAvaliacao(1, { ...base, nivel: "Alto", conduta: " " }),
+  ).rejects.toThrow("conduta");
+  await expect(
+    salvarAvaliacao(1, { ...base, data: "2999-01-01", nivel: "Baixo" }),
+  ).rejects.toThrow("futura");
+  await salvarAvaliacao(1, { ...base, nivel: "Alto", conduta: "CAPS" });
+  expect(await atual()).toEqual([1, "Alto"]);
+
+  await salvarAvaliacao(1, {
+    ...base,
+    data: "2026-02-10",
+    nivel: "Sem risco identificado",
+  });
+  expect(await atual()).toEqual([0, "Sem risco identificado"]);
+  // An older assessment added later does not replace the latest one.
+  await salvarAvaliacao(1, {
+    ...base,
+    data: "2026-01-20",
+    nivel: "Moderado",
+    conduta: "Retorno",
+  });
+  expect(await atual()).toEqual([0, "Sem risco identificado"]);
+  expect((await carregar(1)).avaliacoes.map((v) => v.nivel)).toEqual([
+    "Sem risco identificado",
+    "Moderado",
+    "Alto",
+  ]);
+
+  await salvarAnamnese(1, { risco: 1 });
+  expect(await atual()).toEqual([1, null]);
+  await horario("anamneses SET risco_em", "2026-01-01 10:00:00");
+  expect(await atual()).toEqual([0, "Sem risco identificado"]);
+  // Saving other answers must not look like a new risk report.
+  await salvarAnamnese(1, { risco: 1, ocupacao: "Estudante" });
+  expect(await atual()).toEqual([0, "Sem risco identificado"]);
+
+  const dados = await carregar(1);
+  const pdf = await gerarPdf((await pacientes(1))[0], dados);
+  expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(0);
+  for (const v of dados.avaliacoes) await excluirAvaliacao(1, v.id);
+  expect(await atual()).toEqual([1, null]);
+  await salvarAvaliacao(2, { ...base, nivel: "Baixo", conduta: "Retorno" });
+  await expect(excluirPaciente(2)).rejects.toThrow("histórico");
 });

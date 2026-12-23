@@ -23,7 +23,7 @@ import { confirmar } from "@/shared/confirmar";
 import { marcarErroCampo } from "@/shared/ui/validacao";
 import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
-import { mensagem, type Paciente } from "../pacientes/schema";
+import { mensagem, rotuloRisco, type Paciente } from "../pacientes/schema";
 import { anamnese, familiar, opcoes, rotulos, type Anamnese } from "./schema";
 import { salvarAnamnese, type Prontuario } from "./service";
 import "./anamnese.css";
@@ -411,7 +411,7 @@ export function EditorAnamnese({
             {p.risco === 1 && (
               <span className="alerta anam-identidade-risco">
                 <TriangleAlert aria-hidden="true" />
-                Risco de suicídio
+                {rotuloRisco(p)}
               </span>
             )}
           </div>

@@ -179,10 +179,6 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
           mostrar={() => alternarOculto(false)}
           fechar={fecharEditor}
           ficha={abrirFicha}
-          cadastro={() => {
-            definirEdicao(null);
-            ir("Pacientes");
-          }}
         />
       )}
       {busca && (

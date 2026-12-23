@@ -95,6 +95,15 @@ export async function gerarPdf(p: Paciente, prontuario: Prontuario) {
     escrever(a.rascunho ? "Anamnese em elaboração" : "Anamnese", true);
     for (const [campo, valor] of resumo(a)) escrever(campo + " · " + valor);
   }
+  if (prontuario.avaliacoes.length)
+    escrever("Avaliações de risco de suicídio", true);
+  for (const v of prontuario.avaliacoes) {
+    escrever(dataBr(v.data) + " · " + v.nivel, true);
+    if (v.observado) escrever("Observado · " + v.observado);
+    if (v.conduta) escrever("Conduta · " + v.conduta);
+    if (v.editado_em)
+      escrever("Editado em " + dataBr(v.editado_em.slice(0, 10)));
+  }
   escrever("Registros de sessão", true);
   for (const r of prontuario.registros) {
     escrever(dataBr(r.data) + " · " + r.demanda, true);

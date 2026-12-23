@@ -266,8 +266,43 @@ select:focus-visible,
 .hora span {
   color: var(--suave);
 }
+.vaga {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Fills the space between two guide lines without covering them. */
+  height: calc(var(--hora) / 2 - 1px);
+  min-height: 0;
+  padding: 0 0 0 35px;
+  justify-content: flex-start;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  color: transparent;
+  font-size: 14px;
+  font-weight: 620;
+}
+.vaga.meia {
+  top: calc(var(--hora) / 2);
+  height: calc(100% - var(--hora) / 2);
+}
+.vaga svg {
+  width: 14px;
+  height: 14px;
+}
+.vaga:hover,
+.vaga:focus-visible {
+  color: var(--marca);
+  background: var(--selecao);
+}
+.vaga:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
 .hora:before,
 .agora:before {
+  z-index: 1;
   content: "";
   position: absolute;
   background: var(--borda);
@@ -336,6 +371,9 @@ select:focus-visible,
   min-height: 0;
   line-height: 1.25;
   padding-top: 4px;
+}
+.sessao > .min-w-0 {
+  flex: 1;
 }
 .nome:hover {
   text-decoration: underline;
@@ -658,6 +696,9 @@ form {
     padding: 0 12px;
     left: 10px;
   }
+  .vaga {
+    padding-left: 23px;
+  }
   .lateral .painel {
     padding-inline: 15px;
   }
@@ -817,11 +858,68 @@ input[type="radio"] {
 .semanal .regua {
   margin: 0;
 }
-.dia {
-  font-size: 14px;
-  display: block;
-  margin: 0 auto 16px;
-  text-align: center;
+.semanal .dia {
+  position: sticky;
+  top: calc(-1 * clamp(24px, 3vw, 48px));
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 100%;
+  padding: 10px 2px 8px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo);
+  color: var(--suave);
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+/* Hides the hour labels that scroll beside the fixed header. */
+.semanal > :first-child .dia:before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 11px -64px;
+  background: var(--fundo);
+}
+.semanal .dia:hover strong {
+  background: var(--selecao);
+}
+.dia strong {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  color: var(--tinta);
+  font-size: 20px;
+  font-weight: 620;
+}
+.dia small {
+  font-size: 12px;
+  font-weight: 450;
+}
+.semanal .dia[aria-current] {
+  color: var(--marca);
+}
+.semanal .dia[aria-current] strong {
+  background: var(--marca);
+  color: var(--fundo);
+}
+.coluna-hoje .regua {
+  background: color-mix(in srgb, var(--marca) 5%, transparent);
+}
+.semanal .hora:before {
+  display: none;
+}
+.semanal .vaga {
+  padding-left: 10px;
+}
+/* The header line doubles as the first hour line. */
+.semanal .dia {
+  margin-bottom: -1px;
+}
+.semanal .sessao {
+  margin-top: 1px;
 }
 .curta {
   min-height: 0;
@@ -840,23 +938,8 @@ input[type="radio"] {
   min-height: 36px;
   z-index: 1;
 }
-.lista-semana {
-  display: none;
-}
-.lista-semana section {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--borda);
-}
 .filtros .campo-data {
   width: 155px;
-}
-@media (max-width: 1050px) {
-  .semanal {
-    display: none;
-  }
-  .lista-semana {
-    display: block;
-  }
 }
 
 .nome-titulo {
@@ -895,14 +978,36 @@ input[type="radio"] {
   padding: 3px 6px;
   white-space: normal;
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
+  gap: 1px;
 }
-.curta span {
+.curta strong {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  width: 100%;
+  max-width: 100%;
+  font-weight: 620;
+}
+.curta .uma-linha {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.curta svg {
+  width: 13px;
+  height: 13px;
+}
+.curta strong svg {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.curta small {
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 480;
 }
 .curta:focus-visible {
   min-height: 36px;
@@ -1011,8 +1116,18 @@ select.campo-invalido:hover,
   min-height: 0;
   padding: 0;
   border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--borda) 75%, transparent);
   border-radius: 0;
   background: transparent;
+}
+.hora:after {
+  content: "";
+  position: absolute;
+  top: calc(var(--hora) / 2 - 1px);
+  left: 0;
+  right: 0;
+  border-top: 1px dotted color-mix(in srgb, var(--borda) 80%, transparent);
+  pointer-events: none;
 }
 .nome {
   min-height: 0;
@@ -1133,25 +1248,31 @@ dialog.painel-agenda > section > header button {
   align-items: center;
   gap: 7px;
 }
-.form-agenda .agenda-detalhes {
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-  padding: 3px 9px;
-}
-.form-agenda .agenda-detalhes[open] {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 5px;
-}
-.form-agenda .agenda-detalhes summary {
-  min-height: 32px;
-  font-size: 15px;
+.agenda-paciente-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   font-weight: 560;
-  padding: 2px 0;
-  margin: 0;
 }
-.form-agenda .agenda-detalhes[open] summary {
-  margin-bottom: 1px;
+.form-agenda[data-novo] textarea {
+  min-height: var(--botao-altura);
+  height: var(--botao-altura);
+}
+.agenda-paciente-topo .link {
+  min-height: 28px;
+  padding-block: 2px;
+  margin-right: calc(var(--botao-pad-x) * -1);
+}
+.form-agenda .opcional {
+  margin-top: 6px;
+}
+.form-agenda .opcional-marcar {
+  padding: 10px 12px;
+}
+.form-agenda .opcional-campos {
+  gap: 6px;
+  padding: 10px 12px 12px;
 }
 .agenda-convenio {
   display: grid;

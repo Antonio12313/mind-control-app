@@ -20,10 +20,11 @@ import { Abas, Novo } from "@/shared/ui/base";
 import { Input } from "@/shared/ui/form";
 import { Cadastro } from "./Cadastro";
 import { Erro, useAcao, useLeitura } from "./interface";
-import { nomeDe } from "./schema";
+import { nomeDe, rotuloRisco } from "./schema";
 import { pacientes, pagamentos as listar } from "./service";
 import { EditorAnamnese } from "../prontuario/Anamnese";
 import { EditorRegistro, type AlvoRegistro } from "../prontuario/Registro";
+import { EditorRisco, PainelRisco } from "../prontuario/Risco";
 import {
   acompanhamento,
   carregar,
@@ -35,7 +36,7 @@ import {
   type Evento,
   type Prontuario,
 } from "../prontuario/service";
-import type { Historico } from "../prontuario/schema";
+import type { AvaliacaoRisco, Historico } from "../prontuario/schema";
 import "./ficha.css";
 
 type Props = {
@@ -192,6 +193,7 @@ function Conteudo({
   const [registro, editar] = useState<AlvoRegistro | null>(
     sessao ? { sessao } : null,
   );
+  const [risco, avaliar] = useState<AvaliacaoRisco | "nova">();
   const [termo, buscar] = useState("");
   const [excluido, guardar] = useState<Historico>();
   const [retorno, avisar] = useState("");
@@ -234,7 +236,7 @@ function Conteudo({
                 {p.risco === 1 && (
                   <span className="alerta ficha-risco">
                     <TriangleAlert />
-                    Risco de suicídio
+                    {rotuloRisco(p)}
                   </span>
                 )}
               </p>
@@ -262,6 +264,12 @@ function Conteudo({
       ) : (
         <>
           <Acompanhamento dados={dados} />
+          <PainelRisco
+            p={p}
+            dados={dados}
+            avaliar={(v) => avaliar(v ?? "nova")}
+            recarregar={recarregar}
+          />
           {a ? (
             <details className="painel ficha-anamnese">
               <summary>
@@ -511,6 +519,7 @@ function Conteudo({
             <EditorRegistro
               p={p}
               alvo={registro}
+              avaliarRisco={() => avaliar("nova")}
               dados={dados}
               fechar={() => {
                 editar(null);
@@ -522,6 +531,18 @@ function Conteudo({
                 recarregar();
                 if (sessaoParaConcluir)
                   void executar(() => concluir(sessaoParaConcluir));
+              }}
+            />
+          )}
+          {risco && (
+            <EditorRisco
+              paciente={id}
+              avaliacao={risco === "nova" ? undefined : risco}
+              fechar={() => avaliar(undefined)}
+              salvo={() => {
+                avaliar(undefined);
+                avisar("Avaliação de risco salva.");
+                recarregar();
               }}
             />
           )}

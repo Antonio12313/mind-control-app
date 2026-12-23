@@ -20,7 +20,7 @@ import {
   marcarErroZod,
 } from "@/shared/ui/validacao";
 import { Erro, useAcao } from "../pacientes/interface";
-import { nomeDe, type Paciente } from "../pacientes/schema";
+import { nomeDe, rotuloRisco, type Paciente } from "../pacientes/schema";
 import { humores, type DadosRegistro } from "./schema";
 import {
   descartarRascunho,
@@ -77,11 +77,13 @@ function Contexto({
   dados,
   atual,
   data,
+  avaliarRisco,
 }: {
   p: Paciente;
   dados: Prontuario;
   atual?: number;
   data: string;
+  avaliarRisco: () => void;
 }) {
   const ultimo = dados.registros.find(
     (r) => r.id !== atual && (!data || r.data <= data),
@@ -98,9 +100,12 @@ function Contexto({
       {p.risco === 1 && (
         <p className="alerta reg-risco">
           <TriangleAlert />
-          Risco de suicídio
+          {rotuloRisco(p)}
         </p>
       )}
+      <Button type="button" className="contorno" onClick={avaliarRisco}>
+        Avaliar risco
+      </Button>
       {ultimo?.retomar.trim() && (
         <section className="reg-retomar">
           <h3>
@@ -139,12 +144,14 @@ function Contexto({
 export function EditorRegistro({
   p,
   alvo,
+  avaliarRisco,
   dados,
   fechar,
   salvo,
 }: {
   p: Paciente;
   alvo: AlvoRegistro;
+  avaliarRisco: () => void;
   dados: Prontuario;
   fechar: () => void;
   salvo: (concluir?: number) => void;
@@ -444,7 +451,13 @@ export function EditorRegistro({
             />
           </label>
         </form>
-        <Contexto p={p} dados={dados} atual={registro} data={r.data} />
+        <Contexto
+          p={p}
+          dados={dados}
+          atual={registro}
+          data={r.data}
+          avaliarRisco={avaliarRisco}
+        />
       </div>
     </PainelAmplo>
   );

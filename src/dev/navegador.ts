@@ -6,6 +6,7 @@ import convenios from "../../src-tauri/migrations/003_convenios.sql?raw";
 import lancamentosConvenio from "../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
 import pessoas from "../../src-tauri/migrations/005_pessoas_e_rascunhos.sql?raw";
 import semResponsavel from "../../src-tauri/migrations/006_sem_responsavel.sql?raw";
+import risco from "../../src-tauri/migrations/007_avaliacoes_risco.sql?raw";
 import { instalarBanco, type Parametro } from "@/shared/db";
 import { dia, local } from "@/shared/datas";
 
@@ -19,6 +20,7 @@ export async function prepararNavegador() {
   db.run(lancamentosConvenio);
   db.run(pessoas);
   db.run(semResponsavel);
+  db.run(risco);
 
   instalarBanco({
     async consultar<T>(sql: string, params: Parametro[] = []) {
@@ -153,6 +155,16 @@ export async function prepararNavegador() {
       "11144477735",
     ],
   );
+
+  for (const [dias, nivel, conduta] of [
+    [-40, "Alto", "Família avisada e encaminhamento ao CAPS."],
+    [-12, "Moderado", "Plano de segurança revisto. Retorno em uma semana."],
+  ] as const)
+    db.run(
+      "INSERT INTO avaliacoes_risco(paciente,data,nivel,observado,conduta,criado_em) VALUES(?,?,?,?,?,datetime('now','localtime','+1 minute'))",
+      [ana, dia(hoje, dias), nivel, "Exemplo fictício.", conduta],
+    );
+  db.run("UPDATE anamneses SET risco_em='2020-01-01 00:00:00'");
 
   const inserirSessao = (
     paciente: number,

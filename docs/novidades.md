@@ -1,1 +1,5 @@
-- Versão para testar a atualização pelo botão. Nada muda no uso do aplicativo.
+- Agenda: semana redesenhada, com hoje em destaque, número de sessões por dia e dias fixos no topo ao rolar.
+- Agenda e Hoje: o horário aparece escrito antes do clique, de meia em meia hora.
+- Agenda: cadastre um paciente novo só com nome e telefone, sem sair do agendamento.
+- Ficha: histórico de avaliações de risco, com data, nível e conduta.
+- Recebimento: data e conta aparecem escritas e podem ser mudadas marcando uma caixa.
