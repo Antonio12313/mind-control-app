@@ -13,6 +13,7 @@ import { confirmar } from "@/shared/confirmar";
 import { dataBr, hora, local } from "@/shared/datas";
 import { Select } from "@/shared/ui/select";
 import { contaDados, nomeConta, novaSenha, usuarioConta } from "@/shared/conta";
+import { CampoSenha } from "@/shared/ui/CampoSenha";
 import { Input } from "@/shared/ui/form";
 import {
   limparErroCampo,
@@ -191,7 +192,7 @@ function Restaurar({
         {recuperar
           ? "Código de recuperação da cópia"
           : "Senha que a conta tinha na cópia"}
-        <Input name="segredo" type="password" required autoComplete="off" />
+        <CampoSenha name="segredo" required autoComplete="off" />
       </label>
       <Aviso texto={erro} />
       <Button disabled={ocupado} className="primario">
@@ -668,8 +669,7 @@ export function Base({
                 </label>
                 <label>
                   Nova senha
-                  <Input
-                    type="password"
+                  <CampoSenha
                     name="nova"
                     required
                     autoComplete="new-password"
@@ -677,8 +677,7 @@ export function Base({
                 </label>
                 <label>
                   Confirme a senha
-                  <Input
-                    type="password"
+                  <CampoSenha
                     name="confirmacao"
                     required
                     autoComplete="new-password"
@@ -689,8 +688,7 @@ export function Base({
             {!criar && (
               <label>
                 {recuperar ? "Código de recuperação" : "Senha"}
-                <Input
-                  type="password"
+                <CampoSenha
                   name="segredo"
                   required
                   autoFocus
@@ -702,8 +700,7 @@ export function Base({
               <>
                 <label>
                   Nova senha
-                  <Input
-                    type="password"
+                  <CampoSenha
                     name="nova"
                     required
                     autoComplete="new-password"
@@ -711,8 +708,7 @@ export function Base({
                 </label>
                 <label>
                   Confirme a senha
-                  <Input
-                    type="password"
+                  <CampoSenha
                     name="confirmacao"
                     required
                     autoComplete="new-password"

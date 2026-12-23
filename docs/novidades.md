@@ -5,3 +5,4 @@
 - Recebimento: data e conta aparecem escritas e podem ser mudadas marcando uma caixa.
 - Zoom: aumente ou diminua a tela com Ctrl + e Ctrl −, ou em Ajustes. O app avisa quando está no tamanho original, e Ctrl 0 volta para ele.
 - Telas estreitas ou com zoom: o menu vai para baixo e tudo se ajusta à largura, sem cortes.
+- Entrada: botão de olho para ver a senha enquanto digita.

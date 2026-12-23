@@ -126,14 +126,14 @@ function descrever(bruto: Controle): Alvo | null {
       inserir: (erro) => grupo.appendChild(erro),
     };
   }
-  const data = el.closest<HTMLElement>(".campo-data");
-  if (data) {
+  const moldura = el.closest<HTMLElement>(".campo-data, .campo-senha");
+  if (moldura) {
     return {
-      chave: data,
+      chave: moldura,
       focar: el,
       aria: [el],
       classe: [el],
-      inserir: (erro) => data.insertAdjacentElement("afterend", erro),
+      inserir: (erro) => moldura.insertAdjacentElement("afterend", erro),
     };
   }
   if (!el.parentElement) return null;

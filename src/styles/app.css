@@ -798,11 +798,13 @@ form {
   flex-shrink: 0;
   white-space: nowrap;
 }
-.campo-data {
+.campo-data,
+.campo-senha {
   display: block;
   position: relative;
 }
-.campo-data > button {
+.campo-data > button,
+.campo-senha > button {
   position: absolute;
   right: 6px;
   top: 50%;
@@ -817,17 +819,24 @@ form {
   border: 0;
   background: transparent;
 }
-.campo-data > button:hover {
+.campo-data > button:hover,
+.campo-senha > button:hover {
   background: var(--selecao);
   color: var(--marca);
 }
-.campo-data > button svg {
+.campo-data > button svg,
+.campo-senha > button svg {
   width: 18px;
   height: 18px;
   display: block;
 }
-.campo-data > input {
+.campo-data > input,
+.campo-senha > input {
   padding-right: 44px;
+}
+/* Windows draws its own eye inside password inputs. */
+.campo-senha > input::-ms-reveal {
+  display: none;
 }
 .calendario {
   z-index: 120;
