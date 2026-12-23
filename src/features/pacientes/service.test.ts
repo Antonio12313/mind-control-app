@@ -6,6 +6,7 @@ import {
   filtrar,
   pacientes,
   salvarPaciente,
+  salvarSemResponsavel,
 } from "./service";
 import { idade } from "@/shared/datas";
 import { salvarAnamnese } from "../prontuario/service";
@@ -89,4 +90,23 @@ it("vincula o paciente ao convênio cadastrado e usa os dados do convênio", asy
     convenio_id: null,
     convenio_nome: null,
   });
+});
+
+it("aceita menor sem responsável e preserva o motivo ao editar o cadastro", async () => {
+  const menor = { nome: "Lia", nascimento: "2015-03-10" };
+  await salvarPaciente(menor);
+  expect((await pacientes())[0].sem_responsavel).toBeNull();
+  await salvarPaciente(
+    { ...menor, nome: "Rui" },
+    undefined,
+    undefined,
+    "Vem sozinho",
+  );
+  await salvarPaciente({ ...menor, nome: "Rui Silva" }, 2);
+  expect((await pacientes(2))[0]).toMatchObject({
+    nome: "Rui Silva",
+    sem_responsavel: "Vem sozinho",
+  });
+  await salvarSemResponsavel(2, " ");
+  expect((await pacientes(2))[0].sem_responsavel).toBeNull();
 });

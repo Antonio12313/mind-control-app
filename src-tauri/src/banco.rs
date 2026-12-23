@@ -18,6 +18,7 @@ const MIGRACOES: &[&str] = &[
     include_str!("../migrations/003_convenios.sql"),
     include_str!("../migrations/004_lancamentos_convenio.sql"),
     include_str!("../migrations/005_pessoas_e_rascunhos.sql"),
+    include_str!("../migrations/006_sem_responsavel.sql"),
 ];
 const OPERACAO: &str =
     "Não foi possível salvar ou consultar os dados. Confira os campos e tente novamente.";

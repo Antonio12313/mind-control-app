@@ -5,6 +5,7 @@ import configuracoes from "../../src-tauri/migrations/002_configuracoes.sql?raw"
 import convenios from "../../src-tauri/migrations/003_convenios.sql?raw";
 import lancamentosConvenio from "../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
 import pessoas from "../../src-tauri/migrations/005_pessoas_e_rascunhos.sql?raw";
+import semResponsavel from "../../src-tauri/migrations/006_sem_responsavel.sql?raw";
 import { instalarBanco, type Parametro } from "@/shared/db";
 import { dia, local } from "@/shared/datas";
 
@@ -17,6 +18,7 @@ export async function prepararNavegador() {
   db.run(convenios);
   db.run(lancamentosConvenio);
   db.run(pessoas);
+  db.run(semResponsavel);
 
   instalarBanco({
     async consultar<T>(sql: string, params: Parametro[] = []) {

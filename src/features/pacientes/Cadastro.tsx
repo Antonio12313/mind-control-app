@@ -31,6 +31,7 @@ import { Erro, useAcao } from "./interface";
 import { Aviso, type Paciente } from "./schema";
 import { marcarErroPessoa } from "./erros";
 import {
+  CampoSemResponsavel,
   CamposPessoa,
   lerPessoa,
   pessoaPreenchida,
@@ -141,6 +142,7 @@ export function EditorPaciente({
                 { ...dados, nascimento: data },
                 p?.id,
                 pessoa,
+                dados.sem_responsavel,
               );
             } catch (erro) {
               if (
@@ -253,7 +255,7 @@ export function EditorPaciente({
                 Adicionar responsável ou contato de emergência
                 <small>
                   {menor
-                    ? "Paciente menor de idade. Informe o responsável legal."
+                    ? "Se houver, informe o responsável legal. Dá para salvar sem."
                     : "Opcional. Pai, mãe, quem paga as sessões ou quem avisar em uma emergência."}
                 </small>
               </span>
@@ -267,6 +269,11 @@ export function EditorPaciente({
             >
               <CamposPessoa obrigatorio={escolha === true} />
             </fieldset>
+            {menor && !comPessoa && (
+              <div className="opcional-campos">
+                <CampoSemResponsavel />
+              </div>
+            )}
           </section>
         )}
         <label>

@@ -11,7 +11,7 @@ import {
   formatarCpf,
   formatarTelefone,
 } from "@/shared/ui/campos";
-import { Input } from "@/shared/ui/form";
+import { Input, Textarea } from "@/shared/ui/form";
 import { limparErrosFormulario } from "@/shared/ui/validacao";
 import { marcarErroPessoa } from "./erros";
 import { Erro, useAcao, useLeitura } from "./interface";
@@ -22,7 +22,12 @@ import {
   type Papel,
   type Pessoa,
 } from "./schema";
-import { listarPessoas, removerPessoa, salvarPessoa } from "./service";
+import {
+  listarPessoas,
+  removerPessoa,
+  salvarPessoa,
+  salvarSemResponsavel,
+} from "./service";
 
 const marcacoes: [Papel | "familiar", string][] = [
   ...nomesPapeis.map((k): [Papel, string] => [k, papeis[k]]),
@@ -100,6 +105,60 @@ export function CamposPessoa({
   );
 }
 
+export function CampoSemResponsavel({ inicial }: { inicial?: string | null }) {
+  return (
+    <label>
+      Motivo de atender sem responsável (opcional)
+      <Textarea
+        name="sem_responsavel"
+        rows={3}
+        maxLength={1000}
+        defaultValue={inicial ?? ""}
+        placeholder="Motivo e providência tomada. Ex.: vem sozinha, Conselho Tutelar comunicado em 10/12."
+      />
+    </label>
+  );
+}
+
+function EditorSemResponsavel({
+  p,
+  fechar,
+  salvo,
+}: {
+  p: Paciente;
+  fechar: () => void;
+  salvo: () => void;
+}) {
+  const [sujo, definirSujo] = useState(false);
+  const { erro, ocupado, executar } = useAcao();
+  return (
+    <Painel
+      titulo="Atendimento sem responsável"
+      fechar={async () => {
+        if (!sujo || (await confirmar("Descartar as alterações?"))) fechar();
+      }}
+    >
+      <form
+        onChange={() => definirSujo(true)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const texto = new FormData(e.currentTarget).get("sem_responsavel");
+          void executar(async () => {
+            await salvarSemResponsavel(p.id, texto);
+            salvo();
+          });
+        }}
+      >
+        <CampoSemResponsavel inicial={p.sem_responsavel} />
+        <Erro texto={erro} />
+        <Button className="primario" disabled={ocupado}>
+          {ocupado ? "Salvando…" : "Salvar"}
+        </Button>
+      </form>
+    </Painel>
+  );
+}
+
 function EditorPessoa({
   paciente,
   pessoa,
@@ -163,6 +222,7 @@ export function PessoasPaciente({
     atualizar();
   }
   const [edicao, editar] = useState<Pessoa | "nova">();
+  const [motivo, anotar] = useState(false);
   const { erro, ocupado, executar } = useAcao();
   if (!valor) return estado;
   const pessoas = valor.filter((v) => v.nome.trim());
@@ -178,11 +238,30 @@ export function PessoasPaciente({
           Adicionar pessoa
         </Button>
       </header>
-      {semResponsavel && (
-        <p className="alerta mb-3">
-          <TriangleAlert />
-          Paciente menor de idade sem responsável legal informado.
-        </p>
+      {p.sem_responsavel ? (
+        <div className="painel sem-responsavel">
+          <div className="min-w-0 wrap-anywhere">
+            <h3>Atendimento sem responsável</h3>
+            <p className="whitespace-pre-wrap">{p.sem_responsavel}</p>
+          </div>
+          <Button className="link" onClick={() => anotar(true)}>
+            <Pencil />
+            Editar
+          </Button>
+        </div>
+      ) : (
+        semResponsavel && (
+          <div className="painel sem-responsavel">
+            <p className="alerta">
+              <TriangleAlert />
+              Paciente menor de idade sem responsável legal informado.
+            </p>
+            <Button className="contorno" onClick={() => anotar(true)}>
+              <Pencil />
+              Anotar motivo
+            </Button>
+          </div>
+        )
       )}
       <Erro texto={erro} />
       {!pessoas.length ? (
@@ -254,6 +333,16 @@ export function PessoasPaciente({
             );
           })}
         </div>
+      )}
+      {motivo && (
+        <EditorSemResponsavel
+          p={p}
+          fechar={() => anotar(false)}
+          salvo={() => {
+            anotar(false);
+            atualizar();
+          }}
+        />
       )}
       {edicao && (
         <EditorPessoa

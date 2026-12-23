@@ -6,6 +6,7 @@ import config from "../../../src-tauri/migrations/002_configuracoes.sql?raw";
 import convenios from "../../../src-tauri/migrations/003_convenios.sql?raw";
 import lancamentosConvenio from "../../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
 import pessoas from "../../../src-tauri/migrations/005_pessoas_e_rascunhos.sql?raw";
+import semResponsavel from "../../../src-tauri/migrations/006_sem_responsavel.sql?raw";
 export function bancoTeste() {
   let db: DatabaseSync;
   beforeEach(() => {
@@ -16,7 +17,8 @@ export function bancoTeste() {
         config +
         convenios +
         lancamentosConvenio +
-        pessoas,
+        pessoas +
+        semResponsavel,
     );
     instalarBanco({
       async consultar(sql, params) {

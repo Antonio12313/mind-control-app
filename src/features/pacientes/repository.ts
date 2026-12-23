@@ -57,6 +57,12 @@ function comandosPessoa(p: Pessoa, paciente?: number): Comando[] {
 }
 export const gravarPessoa = (paciente: number, p: Pessoa) =>
   executarTransacao(comandosPessoa(p, paciente));
+const comandoSemResponsavel = (texto: string | null, id?: number) => ({
+  sql: `UPDATE pacientes SET sem_responsavel=?,atualizado_em=${agora} WHERE id=${id ? "?" : "(SELECT max(id) FROM pacientes)"}`,
+  params: id ? [texto, id] : [texto],
+});
+export const gravarSemResponsavel = (id: number, texto: string | null) =>
+  executarTransacao([comandoSemResponsavel(texto, id)]);
 export function removerPessoa(paciente: number, id: string) {
   return executarTransacao([
     {
@@ -73,6 +79,7 @@ export function gravar(
   dados: z.output<typeof entrada>,
   id?: number,
   pessoa?: Pessoa,
+  motivo?: string | null,
 ) {
   const campos = Object.keys(dados),
     valores = Object.values(dados);
@@ -87,6 +94,8 @@ export function gravar(
           params: valores,
         },
     ...(pessoa ? comandosPessoa(pessoa, id) : []),
+    // Never cleared by a regular edit, which does not show this field.
+    ...(motivo ? [comandoSemResponsavel(motivo, id)] : []),
   ]);
 }
 export function definirArquivo(id: number, arquivar: boolean) {

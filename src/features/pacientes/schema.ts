@@ -36,6 +36,7 @@ const convenioId = z.preprocess(
   z.number().int().positive().nullable(),
 );
 
+export const semResponsavel = opcional(1000);
 const cadastro = z.object({
   nome: z.string().trim().min(1, "Informe o nome.").max(255),
   nome_social: opcional(),
@@ -74,6 +75,7 @@ export const entrada = cadastro
     path: ["convenio_id"],
   });
 export const paciente = cadastro.extend({
+  sem_responsavel: semResponsavel,
   id: identificador,
   arquivado_em: z.string().nullable(),
   risco: bit.nullable(),

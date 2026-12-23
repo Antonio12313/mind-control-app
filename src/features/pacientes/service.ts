@@ -6,6 +6,7 @@ import {
   paciente,
   pessoaEntrada,
   pessoas,
+  semResponsavel,
   type Paciente,
 } from "./schema";
 import * as repo from "./repository";
@@ -43,6 +44,12 @@ export const validarPessoa = (dados: unknown) => pessoaEntrada.parse(dados);
 export async function salvarPessoa(id: number, dados: unknown) {
   await repo.gravarPessoa(identificador.parse(id), validarPessoa(dados));
 }
+export function salvarSemResponsavel(id: number, texto: unknown) {
+  return repo.gravarSemResponsavel(
+    identificador.parse(id),
+    semResponsavel.parse(texto),
+  );
+}
 export function removerPessoa(id: number, pessoa: string) {
   return repo.removerPessoa(identificador.parse(id), pessoa);
 }
@@ -50,6 +57,7 @@ export async function salvarPaciente(
   dados: unknown,
   id?: number,
   pessoa?: unknown,
+  motivo?: unknown,
 ) {
   identificador.optional().parse(id);
   const p = entrada.parse(dados);
@@ -71,7 +79,7 @@ export async function salvarPaciente(
     throw new Aviso(
       "Este CPF já está cadastrado. Confira também os arquivados.",
     );
-  await repo.gravar(p, id, vinculada);
+  await repo.gravar(p, id, vinculada, semResponsavel.parse(motivo));
 }
 export function arquivar(id: number, estado: boolean) {
   return repo.definirArquivo(
