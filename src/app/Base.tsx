@@ -326,12 +326,13 @@ function AlertaCopia() {
 export function Base({
   children,
 }: {
-  children: (bloquear: () => void) => ReactNode;
+  children: (bloquear: () => void, contaNova: boolean) => ReactNode;
 }) {
   const [tela, ir] = useState<Tela>("carregando"),
     [contas, definirContas] = useState<Conta[]>([]),
     [conta, escolher] = useState(""),
     [codigo, setCodigo] = useState(""),
+    [contaNova, definirNova] = useState(false),
     [erro, avisar] = useState(""),
     [ocupado, aguarde] = useState(false),
     [copiado, definirCopiado] = useState(false),
@@ -350,6 +351,7 @@ export function Base({
   const bloquear = useCallback(() => {
     if (!nativo) return;
     ir("entrar");
+    definirNova(false);
     aguarde(true);
     setCodigo("");
     avisar("");
@@ -461,11 +463,11 @@ export function Base({
     };
   }, [nativo, tela, bloquear, minutosBloqueio]);
 
-  if (!nativo && import.meta.env.DEV) return children(bloquear);
+  if (!nativo && import.meta.env.DEV) return children(bloquear, contaNova);
   if (tela === "aberto")
     return (
       <>
-        {children(bloquear)}
+        {children(bloquear, contaNova)}
         <div className="base-avisos">
           <AvisoAtualizacao />
           <AlertaCopia />
@@ -492,6 +494,7 @@ export function Base({
           senha: dados.nova,
         });
         setCodigo(c);
+        definirNova(true);
         const lista = listaContas.parse(await invoke("contas"));
         definirContas(lista);
         const nova = lista.find((item) => item.usuario === dados.usuario);

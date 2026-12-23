@@ -286,7 +286,11 @@ export function EditorPaciente({
           />
         </label>
         <Erro texto={erro} />
-        <Button className="primario" disabled={ocupado}>
+        <Button
+          className="primario"
+          data-guia="salvar-paciente"
+          disabled={ocupado}
+        >
           {ocupado ? "Salvando…" : "Salvar"}
         </Button>
       </form>

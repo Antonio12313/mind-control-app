@@ -37,6 +37,7 @@ export function Pacientes({
         <h1>Pacientes</h1>
         <Novo
           texto="Novo paciente"
+          guia="novo-paciente"
           abrir={() => {
             criar(true);
             confirmar(false);
@@ -99,6 +100,7 @@ export function Pacientes({
       {linhas.map((p) => (
         <div
           key={p.id}
+          data-paciente={p.id}
           className="paciente-linha flex items-center gap-3 border-t border-border"
         >
           <Button className="linha" onClick={() => ficha(p.id)}>

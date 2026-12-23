@@ -685,6 +685,7 @@ function Formulario({
                   <Button
                     type="button"
                     className="contorno agenda-concluir"
+                    data-guia="atender"
                     title="Abre a ficha com o registro desta sessão"
                     onClick={() => void verFicha(s.id)}
                   >

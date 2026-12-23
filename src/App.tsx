@@ -8,6 +8,7 @@ import { Dinheiro } from "@/features/dinheiro/Dinheiro";
 import { Ajustes } from "@/features/ajustes/Ajustes";
 import { Convenios } from "@/features/convenios/Convenios";
 import { Editor, type Edicao } from "@/features/agenda/Editor";
+import { Tutorial } from "@/features/tutorial/Tutorial";
 import { obter } from "@/features/agenda/service";
 import { local } from "@/shared/datas";
 
@@ -26,7 +27,13 @@ type DinheiroEntrada = {
   voltar?: () => void;
 };
 
-export default function App({ bloquear }: { bloquear?: () => void }) {
+export default function App({
+  bloquear,
+  contaNova = false,
+}: {
+  bloquear?: () => void;
+  contaNova?: boolean;
+}) {
   const [pagina, definirPagina] = useState<Pagina>("Hoje");
   const [oculto, alternarOculto] = useState(false);
   const [paciente, definirPaciente] = useState<number | null>(null);
@@ -86,6 +93,11 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
     definirPagina("Pacientes");
   }, []);
 
+  const prepararTutorial = useCallback(() => {
+    alternarOculto(false);
+    ir("Hoje");
+  }, [ir]);
+
   function abrirAgenda(dados: Edicao) {
     definirEdicao(dados);
   }
@@ -112,82 +124,90 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
   }
 
   return (
-    <Layout
-      pagina={pagina}
-      ir={ir}
-      oculto={oculto}
-      alternar={() => alternarOculto((v) => !v)}
-      bloquear={bloquear}
-    >
-      {pagina === "Hoje" || pagina === "Agenda" ? (
-        <Hoje
-          agenda={pagina === "Agenda"}
-          oculto={oculto}
-          abrir={abrirAgenda}
-          ficha={abrirFicha}
-          dinheiro={(filtro) =>
-            abrirDinheiro(filtro, undefined, () => definirPagina("Hoje"))
-          }
-          revisao={revisao}
-        />
-      ) : pagina === "Pacientes" ? (
-        paciente ? (
-          <Ficha
-            key={`${paciente}-${sessao ?? ""}`}
-            id={paciente}
+    <>
+      <Layout
+        pagina={pagina}
+        ir={ir}
+        oculto={oculto}
+        alternar={() => alternarOculto((v) => !v)}
+        bloquear={bloquear}
+      >
+        {pagina === "Hoje" || pagina === "Agenda" ? (
+          <Hoje
+            agenda={pagina === "Agenda"}
             oculto={oculto}
-            voltar={fecharFicha}
-            agendar={(id) => abrirAgenda({ paciente: id, data: local() })}
-            pagamentos={() => {
-              definirSessao(undefined);
-              abrirDinheiro(undefined, paciente, () =>
-                definirPagina("Pacientes"),
-              );
-            }}
-            sessao={sessao}
+            abrir={abrirAgenda}
+            ficha={abrirFicha}
+            dinheiro={(filtro) =>
+              abrirDinheiro(filtro, undefined, () => definirPagina("Hoje"))
+            }
             revisao={revisao}
-            concluir={async (id) => {
-              const s = await obter(id);
-              abrirAgenda({ s, data: s.data, concluir: true });
-            }}
-            mostrar={() => alternarOculto(false)}
+          />
+        ) : pagina === "Pacientes" ? (
+          paciente ? (
+            <Ficha
+              key={`${paciente}-${sessao ?? ""}`}
+              id={paciente}
+              oculto={oculto}
+              voltar={fecharFicha}
+              agendar={(id) => abrirAgenda({ paciente: id, data: local() })}
+              pagamentos={() => {
+                definirSessao(undefined);
+                abrirDinheiro(undefined, paciente, () =>
+                  definirPagina("Pacientes"),
+                );
+              }}
+              sessao={sessao}
+              revisao={revisao}
+              concluir={async (id) => {
+                const s = await obter(id);
+                abrirAgenda({ s, data: s.data, concluir: true });
+              }}
+              mostrar={() => alternarOculto(false)}
+            />
+          ) : (
+            <Pacientes
+              oculto={oculto}
+              ficha={(id) => abrirFicha(id)}
+              agendar={(id) => abrirAgenda({ paciente: id, data: local() })}
+            />
+          )
+        ) : pagina === "Convênios" ? (
+          <Convenios oculto={oculto} mostrar={() => alternarOculto(false)} />
+        ) : pagina === "Dinheiro" ? (
+          <Dinheiro
+            key={dinheiro.paciente ?? "todos"}
+            oculto={oculto}
+            paciente={dinheiro.paciente}
+            filtro={dinheiro.filtro}
+            voltar={dinheiro.voltar}
           />
         ) : (
-          <Pacientes
+          <Ajustes oculto={oculto} />
+        )}
+        {edicao && (
+          <Editor
+            edicao={edicao}
             oculto={oculto}
-            ficha={(id) => abrirFicha(id)}
-            agendar={(id) => abrirAgenda({ paciente: id, data: local() })}
+            mostrar={() => alternarOculto(false)}
+            fechar={fecharEditor}
+            ficha={abrirFicha}
           />
-        )
-      ) : pagina === "Convênios" ? (
-        <Convenios oculto={oculto} mostrar={() => alternarOculto(false)} />
-      ) : pagina === "Dinheiro" ? (
-        <Dinheiro
-          key={dinheiro.paciente ?? "todos"}
-          oculto={oculto}
-          paciente={dinheiro.paciente}
-          filtro={dinheiro.filtro}
-          voltar={dinheiro.voltar}
-        />
-      ) : (
-        <Ajustes oculto={oculto} />
-      )}
-      {edicao && (
-        <Editor
-          edicao={edicao}
-          oculto={oculto}
-          mostrar={() => alternarOculto(false)}
-          fechar={fecharEditor}
-          ficha={abrirFicha}
-        />
-      )}
-      {busca && (
-        <BuscaPaciente
-          oculto={oculto}
-          fechar={() => definirBusca(false)}
-          ficha={abrirFicha}
-        />
-      )}
-    </Layout>
+        )}
+        {busca && (
+          <BuscaPaciente
+            oculto={oculto}
+            fechar={() => definirBusca(false)}
+            ficha={abrirFicha}
+          />
+        )}
+      </Layout>
+      {/* Outside the layout, which remounts its content on every page change. */}
+      <Tutorial
+        contaNova={contaNova}
+        preparar={prepararTutorial}
+        apagado={() => atualizar((n) => n + 1)}
+      />
+    </>
   );
 }

@@ -351,6 +351,7 @@ export function EditorRegistro({
               <Button
                 type="button"
                 className="primario"
+                data-guia="salvar-concluir"
                 disabled={ocupado}
                 onClick={() => salvar(true)}
               >

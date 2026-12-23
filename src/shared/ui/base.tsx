@@ -123,13 +123,19 @@ export function Novo({
   texto,
   abrir,
   contorno = false,
+  guia,
 }: {
   texto: string;
   abrir: () => void;
   contorno?: boolean;
+  guia?: string;
 }) {
   return (
-    <Button className={contorno ? "contorno" : "primario"} onClick={abrir}>
+    <Button
+      className={contorno ? "contorno" : "primario"}
+      data-guia={guia}
+      onClick={abrir}
+    >
       <Plus />
       {texto}
     </Button>

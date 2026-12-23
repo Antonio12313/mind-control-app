@@ -31,7 +31,11 @@ async function iniciar() {
     <React.StrictMode>
       <ValidacaoCampos />
       <AvisoZoom />
-      <Base>{(bloquear) => <App bloquear={bloquear} />}</Base>
+      <Base>
+        {(bloquear, contaNova) => (
+          <App bloquear={bloquear} contaNova={contaNova} />
+        )}
+      </Base>
     </React.StrictMode>,
   );
 }

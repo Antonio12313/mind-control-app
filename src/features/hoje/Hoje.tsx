@@ -251,6 +251,7 @@ export function Hoje({
         </div>
         <Novo
           texto="Nova sessão"
+          guia="nova-sessao"
           contorno={!agenda && ativas.length > 0}
           abrir={() => abrir({ data: agenda ? data : hoje })}
         />
@@ -362,6 +363,7 @@ export function Hoje({
                           {grade && diaDaSemana(d, sessoes.length)}
                           <div
                             className="regua"
+                            data-guia={d === hoje ? "hoje" : undefined}
                             style={{ height: pos(fim - inicio) }}
                           >
                             {Array.from(
@@ -426,6 +428,7 @@ export function Hoje({
                                   <div role="listitem" key={s.id}>
                                     {grade || s.duracao < 35 ? (
                                       <Button
+                                        data-sessao={s.id}
                                         className={
                                           "sessao curta " +
                                           (feita
@@ -475,6 +478,7 @@ export function Hoje({
                                       </Button>
                                     ) : (
                                       <article
+                                        data-sessao={s.id}
                                         className={
                                           "sessao " +
                                           (atual
@@ -539,6 +543,7 @@ export function Hoje({
                                             </Button>
                                             <Button
                                               className="primario"
+                                              data-guia="atender"
                                               onClick={() =>
                                                 ficha(s.paciente, s.id)
                                               }

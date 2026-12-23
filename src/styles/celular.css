@@ -95,6 +95,13 @@
     padding-bottom: 40px;
     scroll-padding-top: 110px;
   }
+  /* Keeps the notices above the bottom navigation. */
+  #root > .base-avisos {
+    bottom: 70px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
   .app > aside > nav {
     grid-area: 3 / 1 / auto / -1;
     display: grid;

@@ -1,4 +1,6 @@
+/* Holds the hidden field, which would otherwise widen the dialog. */
 .select-raiz {
+  position: relative;
   display: block;
   width: 100%;
 }
@@ -109,7 +111,7 @@
   display: block;
   width: 100%;
 }
-.select-validacao {
+.select-raiz > .select-validacao {
   position: absolute;
   width: 1px;
   height: 1px;

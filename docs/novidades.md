@@ -1,8 +1,4 @@
-- Agenda: semana redesenhada, com hoje em destaque, número de sessões por dia e dias fixos no topo ao rolar.
-- Agenda e Hoje: o horário aparece escrito antes do clique, de meia em meia hora.
-- Agenda: cadastre um paciente novo só com nome e telefone, sem sair do agendamento.
-- Ficha: histórico de avaliações de risco, com data, nível e conduta.
-- Recebimento: data e conta aparecem escritas e podem ser mudadas marcando uma caixa.
-- Zoom: aumente ou diminua a tela com Ctrl + e Ctrl −, ou em Ajustes. O app avisa quando está no tamanho original, e Ctrl 0 volta para ele.
-- Telas estreitas ou com zoom: o menu vai para baixo e tudo se ajusta à largura, sem cortes.
-- Entrada: botão de olho para ver a senha enquanto digita.
+- Tutorial: ao criar uma conta, o app pergunta se você quer aprender usando. O passo a passo vai do cadastro do paciente ao pagamento da sessão, com um exemplo que pode ser apagado no fim.
+- Ajustes: o tutorial pode ser refeito quando quiser.
+- Telas estreitas ou com zoom: os avisos não cobrem mais o menu de baixo.
+- Cadastro, agenda e atendimento: a janela não desliza mais para o lado.
