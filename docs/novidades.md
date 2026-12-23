@@ -3,3 +3,4 @@
 - Agenda: cadastre um paciente novo só com nome e telefone, sem sair do agendamento.
 - Ficha: histórico de avaliações de risco, com data, nível e conduta.
 - Recebimento: data e conta aparecem escritas e podem ser mudadas marcando uma caixa.
+- Telas estreitas ou com zoom: o menu vai para baixo e tudo se ajusta à largura, sem cortes.

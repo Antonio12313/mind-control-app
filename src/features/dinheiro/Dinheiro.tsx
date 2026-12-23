@@ -305,7 +305,7 @@ function Lancamentos({
   }
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="dinheiro-filtros grid grid-cols-3 gap-3">
         {filtro("natureza", "Natureza", ["Receita", "Despesa"])}
         {filtro(
           "categoria",

@@ -43,7 +43,7 @@ export function Pacientes({
           }}
         />
       </header>
-      <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-3 items-center mb-5">
+      <div className="pacientes-filtros grid grid-cols-[2fr_1fr_1fr_auto] gap-3 items-center mb-5">
         <Input
           autoFocus
           type="search"
@@ -99,7 +99,7 @@ export function Pacientes({
       {linhas.map((p) => (
         <div
           key={p.id}
-          className="flex items-center gap-3 border-t border-border"
+          className="paciente-linha flex items-center gap-3 border-t border-border"
         >
           <Button className="linha" onClick={() => ficha(p.id)}>
             <span className="flex-1 min-w-0 truncate">
@@ -132,9 +132,14 @@ export function Pacientes({
             <ChevronRight />
           </Button>
           {!arquivados && (
-            <Button className="link" onClick={() => agendar(p.id)}>
+            <Button
+              className="link"
+              title="Agendar"
+              aria-label={`Agendar ${nomeDe(p)}`}
+              onClick={() => agendar(p.id)}
+            >
               <CalendarPlus />
-              Agendar
+              <span>Agendar</span>
             </Button>
           )}
         </div>

@@ -405,7 +405,7 @@ function Formulario({
             <>
               <div className="agenda-larga">
                 <div className="agenda-paciente-topo">
-                  <span>{novo ? "Nome do paciente novo" : "Paciente"}</span>
+                  <span>{novo ? "Nome do paciente" : "Paciente"}</span>
                   {!s && !!pacientes.length && (
                     <Button
                       type="button"

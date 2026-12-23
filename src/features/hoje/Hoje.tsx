@@ -1,4 +1,5 @@
 import { Button } from "@/shared/ui/button";
+import { useEstreita } from "@/shared/ui/estreita";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -86,6 +87,10 @@ export function Hoje({
   const [semRegistro, ver] = useState(false);
   const [semConclusao, verSemConclusao] = useState(false);
   const semana = agenda && modo === "Semana";
+  // Seven columns do not fit in a narrow window: show the days and one of them.
+  const estreita = useEstreita();
+  const faixa = semana && estreita;
+  const grade = semana && !estreita;
   const de = agenda ? (semana ? comecoSemana(data) : data) : hoje;
   const ate = semana ? dia(de, 6) : de;
   const [tentativaAgenda, repetirAgenda] = useState(0);
@@ -175,6 +180,25 @@ export function Hoje({
     selecionar(d);
     modoAgenda("Dia");
   };
+  const diaDaSemana = (d: string, sessoes: number) => (
+    <Button
+      key={d}
+      className="dia"
+      aria-current={d === hoje ? "date" : undefined}
+      aria-pressed={faixa ? d === data : undefined}
+      aria-label={`${titulo(d, { weekday: "long" })}, ${dataBr(d)}, ${contagem(sessoes)}`}
+      title={dataBr(d)}
+      onClick={() => (faixa ? selecionar(d) : abrirData(d))}
+    >
+      <span>{titulo(d, { weekday: "short" }).replace(".", "")}</span>
+      <strong>{Number(d.slice(8))}</strong>
+      {faixa ? (
+        <i data-sessoes={sessoes || undefined} />
+      ) : (
+        <small>{sessoes ? contagem(sessoes) : "Livre"}</small>
+      )}
+    </Button>
+  );
   const nome = (s: Sessao) => (oculto ? "Paciente" : s.nome);
   const pular = (d: number) => selecionar(dia(data, d * (semana ? 7 : 1)));
   const referencia = useRef<HTMLDivElement>(null);
@@ -267,8 +291,9 @@ export function Hoje({
             </header>
           )}
           <small className="dica">
-            Passe o mouse em um espaço livre para ver o horário e clique para
-            agendar.
+            {estreita
+              ? "Clique em um espaço livre para agendar."
+              : "Passe o mouse em um espaço livre para ver o horário e clique para agendar."}
           </small>
           {!agendaAtual ? (
             <p role="status">Carregando agenda…</p>
@@ -314,38 +339,27 @@ export function Hoje({
               )}
               {lista && (
                 <>
-                  <div className={semana ? "semanal" : ""}>
-                    {dias.map((d, i) => {
+                  {faixa && (
+                    <div className="tira">
+                      {dias.map((d) =>
+                        diaDaSemana(
+                          d,
+                          ativas.filter((s) => s.data === d).length,
+                        ),
+                      )}
+                    </div>
+                  )}
+                  <div className={grade ? "semanal" : ""}>
+                    {(faixa ? [data] : dias).map((d, i) => {
                       const sessoes = ativas.filter((s) => s.data === d);
                       const destaque =
                         d === hoje ? proxima(sessoes, agora) : undefined;
                       return (
                         <div
                           key={d}
-                          className={semana && d === hoje ? "coluna-hoje" : ""}
+                          className={grade && d === hoje ? "coluna-hoje" : ""}
                         >
-                          {semana && (
-                            <Button
-                              className="dia"
-                              aria-current={d === hoje ? "date" : undefined}
-                              aria-label={`${titulo(d, { weekday: "long" })}, ${dataBr(d)}, ${contagem(sessoes.length)}. Ver o dia`}
-                              title={dataBr(d)}
-                              onClick={() => abrirData(d)}
-                            >
-                              <span>
-                                {titulo(d, { weekday: "short" }).replace(
-                                  ".",
-                                  "",
-                                )}
-                              </span>
-                              <strong>{Number(d.slice(8))}</strong>
-                              <small>
-                                {sessoes.length
-                                  ? contagem(sessoes.length)
-                                  : "Livre"}
-                              </small>
-                            </Button>
-                          )}
+                          {grade && diaDaSemana(d, sessoes.length)}
                           <div
                             className="regua"
                             style={{ height: pos(fim - inicio) }}
@@ -410,7 +424,7 @@ export function Hoje({
                                 const rotulo = `${hora(s.inicio)} a ${final}, ${nome(s)}, ${estado}${s.risco && !oculto ? ", Risco" : ""}`;
                                 return (
                                   <div role="listitem" key={s.id}>
-                                    {semana || s.duracao < 35 ? (
+                                    {grade || s.duracao < 35 ? (
                                       <Button
                                         className={
                                           "sessao curta " +
@@ -579,9 +593,9 @@ export function Hoje({
                                 className="agora"
                                 style={{ top: pos(agora - inicio) }}
                               >
-                                {!semana && <span>{hora(agora)}</span>}
+                                {!grade && <span>{hora(agora)}</span>}
                                 <i />
-                                {!semana && <strong>Agora</strong>}
+                                {!grade && <strong>Agora</strong>}
                               </div>
                             )}
                           </div>

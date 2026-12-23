@@ -5,6 +5,7 @@ import { Base } from "./app/Base";
 import App from "./App";
 import { ValidacaoCampos } from "@/shared/ui/validacao";
 import "@/styles/app.css";
+import "@/styles/celular.css";
 
 async function iniciar() {
   if (!isTauri() && import.meta.env.DEV) {
