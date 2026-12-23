@@ -39,3 +39,4 @@ Branch de trabalho autorizada para envio e testes no GitHub em `testes/sencia-de
 - Agenda: os espaços livres são de meia em meia hora e mostram o horário antes do clique, também em Hoje; outros minutos são digitados no formulário. A semana tem cabeçalho fixo e funciona na janela mínima, sem a lista alternativa. O formulário cadastra paciente novo com nome e telefone. "Recebi agora" mostra data, conta e origem.
 - Ficaram para depois: documentos e encerramento do acompanhamento.
 - Telas estreitas e zoom: `src/styles/celular.css` cuida de larguras até 760 px e de alturas pequenas, com menu embaixo e busca no topo. Na Agenda, a semana vira uma faixa de dias com as sessões do dia escolhido (`useEstreita`). Conferido de 320 a 980 px em todas as telas.
+- Zoom de 80% a 200% (`src/shared/ui/zoom.ts` e comando `zoom` no Rust): o tamanho fica guardado neste computador, sem dados do usuário. O aviso e Ajustes mostram quando está no tamanho original.

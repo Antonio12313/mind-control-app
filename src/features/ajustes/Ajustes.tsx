@@ -5,6 +5,7 @@ import { confirmar } from "@/shared/confirmar";
 import { Atualizacoes } from "@/app/Atualizacao";
 import { Seguranca } from "@/app/Base";
 import { Input } from "@/shared/ui/form";
+import { TamanhoTela } from "@/shared/ui/TamanhoTela";
 import {
   limparErrosFormulario,
   marcarErroCampo,
@@ -508,6 +509,7 @@ export function Ajustes({ oculto = false }: { oculto?: boolean }) {
           </Button>
         </form>
       )}
+      <TamanhoTela />
       {!oculto && <ContaAjustes />}
       <Seguranca />
       <Atualizacoes />

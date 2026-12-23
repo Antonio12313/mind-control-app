@@ -1,0 +1,30 @@
+.zoom-aviso {
+  position: fixed;
+  inset: 16px auto auto 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--borda-controle);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tinta);
+  pointer-events: none;
+}
+.zoom-aviso strong {
+  color: var(--marca);
+}
+.zoom-controle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.zoom-controle strong {
+  min-width: 56px;
+  text-align: center;
+}

@@ -3,4 +3,5 @@
 - Agenda: cadastre um paciente novo só com nome e telefone, sem sair do agendamento.
 - Ficha: histórico de avaliações de risco, com data, nível e conduta.
 - Recebimento: data e conta aparecem escritas e podem ser mudadas marcando uma caixa.
-- Telas estreitas: o menu vai para baixo e tudo se ajusta à largura, sem cortes.
+- Zoom: aumente ou diminua a tela com Ctrl + e Ctrl −, ou em Ajustes. O app avisa quando está no tamanho original, e Ctrl 0 volta para ele.
+- Telas estreitas ou com zoom: o menu vai para baixo e tudo se ajusta à largura, sem cortes.

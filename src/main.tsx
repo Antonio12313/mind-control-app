@@ -4,6 +4,8 @@ import { isTauri } from "@tauri-apps/api/core";
 import { Base } from "./app/Base";
 import App from "./App";
 import { ValidacaoCampos } from "@/shared/ui/validacao";
+import { AvisoZoom } from "@/shared/ui/TamanhoTela";
+import { restaurarZoom } from "@/shared/ui/zoom";
 import "@/styles/app.css";
 import "@/styles/celular.css";
 
@@ -24,9 +26,11 @@ async function iniciar() {
       evento.preventDefault();
     });
   }
+  await restaurarZoom().catch(() => {});
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <ValidacaoCampos />
+      <AvisoZoom />
       <Base>{(bloquear) => <App bloquear={bloquear} />}</Base>
     </React.StrictMode>,
   );

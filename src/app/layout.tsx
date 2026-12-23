@@ -15,6 +15,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { teclaComando } from "@/shared/ui/plataforma";
 import { Separator } from "@/shared/ui/separator";
 import { carregarTema, salvarTema, temas } from "@/features/ajustes/service";
 const itens = [
@@ -45,11 +46,6 @@ export function Layout({
   const privacidade = oculto
     ? "Mostrar nomes e valores"
     : "Ocultar nomes e valores";
-  const atalhoBusca =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
-      ? "⌘ K"
-      : "Ctrl K";
   useEffect(() => {
     let ativo = true;
     carregarTema().then(
@@ -99,7 +95,7 @@ export function Layout({
         >
           <Search />
           <span>Buscar</span>
-          <kbd>{atalhoBusca}</kbd>
+          <kbd>{teclaComando} K</kbd>
         </Button>
         <nav aria-label="Principal">
           {itens.map(([nome, Icon]) => (

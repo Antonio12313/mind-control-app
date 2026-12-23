@@ -273,6 +273,14 @@ async fn exportar_pdf(
     Ok(arquivo.to_string_lossy().to_string())
 }
 
+/// Resizes the page itself, so the narrow layout also reacts to the zoom.
+#[tauri::command]
+fn zoom(janela: tauri::WebviewWindow, porcentagem: u16) -> Resposta {
+    janela
+        .set_zoom(f64::from(porcentagem.clamp(50, 200)) / 100.0)
+        .map_err(|_| "Não consegui mudar o tamanho da tela.")
+}
+
 fn vigiar(banco: &Banco) {
     let fraco = Arc::downgrade(banco);
     std::thread::spawn(move || {
@@ -342,6 +350,7 @@ pub fn run() {
             guardar,
             restaurar,
             confirmar,
+            zoom,
             exportar_csv,
             exportar_pdf,
             atualizacao::versao,
