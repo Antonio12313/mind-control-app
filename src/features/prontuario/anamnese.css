@@ -519,6 +519,16 @@ dialog.dialogo-amplo::backdrop {
   align-items: end;
   gap: 11px 13px;
 }
+.anam-fam-contato {
+  grid-column: span 2;
+}
+.anam-trazer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
 .anam-fam-check {
   margin-top: 11px;
 }
@@ -758,6 +768,9 @@ dialog.dialogo-amplo::backdrop {
   .anam-fam-nome,
   .anam-fam-profissao {
     grid-column: 1 / -1;
+  }
+  .anam-fam-contato {
+    grid-column: span 1;
   }
   .anam-demandas-grade,
   .anam-percepcoes-grade {

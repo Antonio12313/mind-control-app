@@ -39,6 +39,12 @@ export const semRegistro = () =>
     selecao +
       " WHERE s.status='Realizada' AND r.id IS NULL AND p.arquivado_em IS NULL ORDER BY s.data DESC,s.inicio DESC",
   );
+export const semConclusao = (hoje: string) =>
+  consultar<Sessao>(
+    selecao +
+      " WHERE s.status='Agendada' AND s.data<? AND p.arquivado_em IS NULL ORDER BY s.data DESC,s.inicio DESC",
+    [hoje],
+  );
 export const sessao = (id: number) =>
   consultar<Sessao>(selecao + " WHERE s.id=?", [id]).then((rows) => rows[0]);
 export const proximas = (s: Sessao) =>

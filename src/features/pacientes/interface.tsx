@@ -14,6 +14,7 @@ export function Erro({ texto }: { texto: string }) {
 export function useLeitura<T>(
   carregar: (id: number) => Promise<T>,
   id: number,
+  revisao = 0,
 ) {
   const [versao, atualizar] = useState(0);
   const [dados, definir] = useState<{ id: number; valor: T }>();
@@ -34,7 +35,7 @@ export function useLeitura<T>(
     return () => {
       ativo = false;
     };
-  }, [carregar, id, versao]);
+  }, [carregar, id, versao, revisao]);
   const recarregar = () => atualizar((v) => v + 1);
   return {
     valor: !erro && dados?.id === id ? dados.valor : null,

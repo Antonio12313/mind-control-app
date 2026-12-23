@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleX,
   FileText,
+  NotebookPen,
   RotateCcw,
   Trash2,
   UserX,
@@ -186,7 +187,7 @@ function Formulario({
       aguarde(false);
     }
   }
-  async function verFicha() {
+  async function verFicha(sessao?: number) {
     if (!s) return;
     if (
       sujo &&
@@ -194,7 +195,7 @@ function Formulario({
       !(await confirmar("Descartar as alterações desta sessão?"))
     )
       return;
-    ficha(s.paciente);
+    ficha(s.paciente, sessao);
   }
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -229,7 +230,7 @@ function Formulario({
               ? { status: "Pendente" as const, data: vencimento }
               : null;
         await concluir(s.id, n, recebimento, falta);
-        if (!falta) {
+        if (!falta && !s.registro) {
           definirSujo(false);
           mudar("Salvo");
           return;
@@ -578,14 +579,26 @@ function Formulario({
             </Button>
             {s && !finalizar && (
               <>
-                <Button
-                  type="button"
-                  className="contorno"
-                  onClick={() => void verFicha()}
-                >
-                  <FileText aria-hidden="true" />
-                  Ver ficha
-                </Button>
+                {s.status === "Agendada" && s.data <= local() ? (
+                  <Button
+                    type="button"
+                    className="contorno agenda-concluir"
+                    title="Abre a ficha com o registro desta sessão"
+                    onClick={() => void verFicha(s.id)}
+                  >
+                    <NotebookPen aria-hidden="true" />
+                    Atender
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    className="contorno"
+                    onClick={() => void verFicha()}
+                  >
+                    <FileText aria-hidden="true" />
+                    Ver ficha
+                  </Button>
+                )}
                 {s.status === "Agendada" ? (
                   <>
                     <Button

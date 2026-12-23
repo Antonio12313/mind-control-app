@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { PainelAmplo } from "@/shared/ui/base";
+import { formatarCpf, formatarTelefone } from "@/shared/ui/campos";
 import { Input, Textarea } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { dataBr, idade, local } from "@/shared/datas";
@@ -24,7 +25,7 @@ import { iniciais } from "@/shared/format";
 import { Erro } from "../pacientes/interface";
 import { mensagem, type Paciente } from "../pacientes/schema";
 import { anamnese, familiar, opcoes, rotulos, type Anamnese } from "./schema";
-import { salvarAnamnese } from "./service";
+import { salvarAnamnese, type Prontuario } from "./service";
 import "./anamnese.css";
 
 const percepcoes = [
@@ -65,6 +66,10 @@ type Demanda =
   | "medicacao"
   | "substancias";
 type Familiar = Anamnese["familia"][number];
+const preenchido = (f: Familiar) =>
+  [f.nome, f.parentesco, f.ocupacao, f.telefone, f.cpf].some((v) => v.trim()) ||
+  f.idade !== null ||
+  !!f.faz_atendimento;
 
 function Campo({
   rotulo,
@@ -85,39 +90,46 @@ function Campo({
 
 export function EditorAnamnese({
   p,
-  inicial,
+  dados: prontuario,
   fechar,
 }: {
   p: Paciente;
-  inicial: Anamnese | null;
+  dados: Prontuario;
   fechar: () => void;
 }) {
-  const [a, definir] = useState(() => inicial ?? anamnese.parse({}));
+  const [a, definir] = useState(
+    () =>
+      prontuario.anamnese ?? anamnese.parse({ familia: prontuario.familia }),
+  );
   const [aba, definirAba] = useState<AbaId>("identificacao");
   const [status, informar] = useState(""),
     [erro, falha] = useState(""),
     [ocupado, ocupar] = useState(false);
+  const salvo = a.rascunho ? "Rascunho salvo" : "Alterações salvas",
+    naoSalvo = a.rascunho ? "Rascunho não salvo" : "Alterações não salvas";
   const fila = useRef(Promise.resolve()),
     alterado = useRef(false),
     botoesAba = useRef<Record<string, HTMLButtonElement | null>>({});
-  function salvar(dados: Anamnese) {
+  function salvar(dados: Anamnese, digitando = false) {
     informar("Salvando…");
-    const escrita = fila.current.then(() => salvarAnamnese(p.id, dados));
+    const escrita = fila.current.then(() =>
+      salvarAnamnese(p.id, dados, digitando),
+    );
     fila.current = escrita.catch(() => {});
     return escrita;
   }
   function alterar(campos: Partial<Anamnese>) {
-    const dados = { ...a, ...campos, rascunho: 1 as const };
+    const dados = { ...a, ...campos };
     definir(dados);
     alterado.current = true;
-    void salvar(dados).then(
+    void salvar(dados, true).then(
       () => {
-        informar("Rascunho salvo");
+        informar(salvo);
         falha("");
       },
       (e) => {
         falha(mensagem(e));
-        informar("Rascunho não salvo");
+        informar(naoSalvo);
       },
     );
   }
@@ -129,7 +141,9 @@ export function EditorAnamnese({
     }
     ocupar(true);
     try {
-      await salvar({ ...a, rascunho: rascunho ? 1 : 0 });
+      // Closing a finished anamnesis keeps it finished.
+      const familia = rascunho ? a.familia.filter(preenchido) : a.familia;
+      await salvar({ ...a, familia, rascunho: rascunho ? a.rascunho : 0 });
       fechar();
     } catch (e) {
       const aviso = mensagem(e);
@@ -174,6 +188,29 @@ export function EditorAnamnese({
   function adicionarFamiliar() {
     alterar({ familia: [...a.familia, familiar.parse({})] });
   }
+  const disponiveis = prontuario.pessoas.filter(
+    (v) => v.nome.trim() && !a.familia.some((f) => f.id === v.id),
+  );
+  const trazer = disponiveis.length > 0 && (
+    <div className="anam-trazer">
+      <small>Já no cadastro do paciente:</small>
+      {disponiveis.map((v) => (
+        <Button
+          key={v.id}
+          type="button"
+          className="contorno"
+          onClick={() =>
+            alterar({
+              familia: [...a.familia.filter(preenchido), familiar.parse(v)],
+            })
+          }
+        >
+          <Plus aria-hidden="true" />
+          {v.nome}
+        </Button>
+      ))}
+    </div>
+  );
   function texto(k: Demanda | "observacoes", linhas = 2) {
     return (
       <Textarea
@@ -205,9 +242,9 @@ export function EditorAnamnese({
   const estadoRascunho =
     status === "Salvando…"
       ? "salvando"
-      : status === "Rascunho salvo"
+      : status === salvo
         ? "salvo"
-        : status === "Rascunho não salvo"
+        : status === naoSalvo
           ? "falha"
           : "ocioso";
   const avaliadas = percepcoes.filter((k) => a[k] !== null).length;
@@ -422,6 +459,7 @@ export function EditorAnamnese({
           hidden={aba !== "familia"}
         >
           <p className="anam-intro">Composição e vínculos familiares</p>
+          {trazer}
           {a.familia.length === 0 ? (
             <div className="anam-familia-vazia">
               <span className="anam-familia-vazia-icone" aria-hidden="true">
@@ -452,7 +490,7 @@ export function EditorAnamnese({
                     className="anam-familiar"
                     role="group"
                     aria-labelledby={`anam-familiar-${i}`}
-                    key={i}
+                    key={f.id}
                   >
                     <div className="anam-familiar-topo">
                       <h4 id={`anam-familiar-${i}`}>Familiar {i + 1}</h4>
@@ -522,6 +560,32 @@ export function EditorAnamnese({
                           maxLength={255}
                           onChange={(e) =>
                             membro(i, { ocupacao: e.target.value })
+                          }
+                        />
+                      </Campo>
+                      <Campo rotulo="Telefone" className="anam-fam-contato">
+                        <Input
+                          name={`fam-${i}-telefone`}
+                          value={formatarTelefone(f.telefone)}
+                          inputMode="tel"
+                          placeholder="(00) 00000-0000"
+                          autoComplete="off"
+                          onChange={(e) =>
+                            membro(i, {
+                              telefone: formatarTelefone(e.target.value),
+                            })
+                          }
+                        />
+                      </Campo>
+                      <Campo rotulo="CPF" className="anam-fam-contato">
+                        <Input
+                          name={`fam-${i}-cpf`}
+                          value={formatarCpf(f.cpf)}
+                          inputMode="numeric"
+                          placeholder="000.000.000-00"
+                          autoComplete="off"
+                          onChange={(e) =>
+                            membro(i, { cpf: formatarCpf(e.target.value) })
                           }
                         />
                       </Campo>

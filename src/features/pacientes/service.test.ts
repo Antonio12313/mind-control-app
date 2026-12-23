@@ -52,7 +52,6 @@ it("exige nome, dados válidos e nome do convênio", async () => {
     { tipo: "Convênio" },
     { email: "abc" },
     { nascimento: "2025-02-29" },
-    { responsavel_cpf: "123" },
     { valor_sessao: "100000" },
   ])
     await expect(salvarPaciente({ nome: "Ana", ...dados })).rejects.toThrow();

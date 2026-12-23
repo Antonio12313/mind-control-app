@@ -98,7 +98,7 @@ export async function ler(): Promise<Dados> {
       "SELECT * FROM categorias ORDER BY id",
     ),
     consultar<Dados["pacientes"][number]>(
-      "SELECT id,coalesce(nullif(nome_social,''),nome) nome,cpf,responsavel_nome,responsavel_cpf,arquivado_em FROM pacientes ORDER BY nome",
+      "SELECT id,coalesce(nullif(nome_social,''),nome) nome,cpf,(SELECT r.nome FROM pessoas_paciente r WHERE r.paciente=pacientes.id AND r.responsavel_pagamento=1) responsavel_nome,(SELECT r.cpf FROM pessoas_paciente r WHERE r.paciente=pacientes.id AND r.responsavel_pagamento=1) responsavel_cpf,arquivado_em FROM pacientes ORDER BY nome",
     ),
     consultar<Dados["lancamentos"][number]>(
       "SELECT l.*,c.nome convenio_nome FROM lancamentos l LEFT JOIN convenios c ON c.id=l.convenio_id ORDER BY coalesce(l.vencimento,l.competencia) DESC,l.id DESC",

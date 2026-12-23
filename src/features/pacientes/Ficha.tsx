@@ -14,20 +14,26 @@ import {
   Trash2,
 } from "lucide-react";
 import { confirmar } from "@/shared/confirmar";
-import { dataBr, idade, local } from "@/shared/datas";
+import { dataBr, hora, idade, local } from "@/shared/datas";
 import { iniciais, reais } from "@/shared/format";
 import { Abas, Novo } from "@/shared/ui/base";
+import { Input } from "@/shared/ui/form";
 import { Cadastro } from "./Cadastro";
 import { Erro, useAcao, useLeitura } from "./interface";
 import { nomeDe } from "./schema";
 import { pacientes, pagamentos as listar } from "./service";
 import { EditorAnamnese } from "../prontuario/Anamnese";
-import { EditorRegistro } from "../prontuario/Registro";
+import { EditorRegistro, type AlvoRegistro } from "../prontuario/Registro";
 import {
+  acompanhamento,
   carregar,
   desfazer,
   excluirRegistro,
+  linhaDoTempo,
   resumo,
+  sessaoSugerida,
+  type Evento,
+  type Prontuario,
 } from "../prontuario/service";
 import type { Historico } from "../prontuario/schema";
 import "./ficha.css";
@@ -40,6 +46,8 @@ type Props = {
   pagamentos: () => void;
   mostrar: () => void;
   sessao?: number;
+  revisao: number;
+  concluir: (sessao: number) => Promise<void>;
 };
 
 async function ler(id: number) {
@@ -93,13 +101,98 @@ export function Ficha(props: Props) {
     );
   return <Conteudo key={props.id + "-" + props.sessao} {...props} />;
 }
-function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
-  const { valor, estado, recarregar } = useLeitura(ler, id);
+function Acompanhamento({ dados }: { dados: Prontuario }) {
+  const agora = new Date();
+  const r = acompanhamento(
+    dados,
+    local(agora),
+    agora.getHours() * 60 + agora.getMinutes(),
+  );
+  const medicacao = dados.anamnese?.medicacao.trim();
+  return (
+    <dl className="painel ficha-acompanhamento">
+      <div>
+        <dt>Próxima sessão</dt>
+        <dd>
+          {r.proxima
+            ? `${dataBr(r.proxima.data)} às ${hora(r.proxima.inicio)}`
+            : "Sem agendamento"}
+        </dd>
+      </div>
+      <div>
+        <dt>Última sessão</dt>
+        <dd>{r.ultima ? dataBr(r.ultima.data) : "Nenhuma realizada"}</dd>
+      </div>
+      <div>
+        <dt>Presença</dt>
+        <dd>
+          {r.realizadas} {r.realizadas === 1 ? "realizada" : "realizadas"} ·{" "}
+          {r.faltas} {r.faltas === 1 ? "falta" : "faltas"}
+        </dd>
+      </div>
+      {r.retomar && (
+        <div className="ficha-largo">
+          <dt>Retomar na próxima sessão</dt>
+          <dd title={r.retomar}>{r.retomar}</dd>
+        </div>
+      )}
+      {medicacao && (
+        <div className="ficha-largo">
+          <dt>Tratamento e medicação em uso</dt>
+          <dd title={medicacao}>{medicacao}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+function EventoSessao({
+  evento: { data, sessao: s },
+  registrar,
+}: {
+  evento: Evento;
+  registrar: (sessao: number) => void;
+}) {
+  if (!s) return null;
+  const aberta = s.status === "Agendada";
+  return (
+    <article className="registro">
+      <time>{dataBr(data)}</time>
+      <div className="min-w-0 wrap-anywhere">
+        <h3 className="ficha-sessao-status">
+          {aberta ? "Sessão sem conclusão" : `Sessão · ${s.status}`}
+          {s.status === "Realizada" && " sem registro"}
+        </h3>
+        {s.observacoes && (
+          <p className="ficha-sessao-nota whitespace-pre-wrap">
+            {s.observacoes}
+          </p>
+        )}
+      </div>
+      {(aberta || s.status === "Realizada") && (
+        <Button className="link" onClick={() => registrar(s.id)}>
+          <NotebookPen />
+          Registrar
+        </Button>
+      )}
+    </article>
+  );
+}
+function Conteudo({
+  id,
+  voltar,
+  agendar,
+  pagamentos,
+  sessao,
+  revisao,
+  concluir,
+}: Props) {
+  const { valor, estado, recarregar } = useLeitura(ler, id, revisao);
   const [aba, mudar] = useState("Prontuário");
   const [anamnese, abrir] = useState(false);
-  const [registro, editar] = useState<Historico | "novo" | "vinculado" | null>(
-    sessao ? "vinculado" : null,
+  const [registro, editar] = useState<AlvoRegistro | null>(
+    sessao ? { sessao } : null,
   );
+  const [termo, buscar] = useState("");
   const [excluido, guardar] = useState<Historico>();
   const [retorno, avisar] = useState("");
   const { erro, ocupado, executar } = useAcao();
@@ -107,6 +200,15 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
   const { p, dados } = valor,
     a = dados.anamnese;
   const nome = nomeDe(p);
+  const agora = new Date();
+  const eventos = linhaDoTempo(
+    dados,
+    local(agora),
+    agora.getHours() * 60 + agora.getMinutes(),
+    termo,
+  );
+  const temHistorico = dados.registros.length + dados.sessoes.length > 0;
+  const rascunhosNovos = dados.rascunhos.filter((v) => !v.registro);
   return (
     <>
       <div className="fixo">
@@ -159,6 +261,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
         <Pagamentos id={id} abrir={pagamentos} />
       ) : (
         <>
+          <Acompanhamento dados={dados} />
           {a ? (
             <details className="painel ficha-anamnese">
               <summary>
@@ -224,7 +327,7 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
             </div>
           )}
           <header className="secao ficha-registros-topo">
-            <h2>Registros de sessão</h2>
+            <h2>Histórico</h2>
             <div className="acoes">
               <Button
                 className="link"
@@ -233,7 +336,11 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                   void executar(async () => {
                     if (
                       !(await confirmar(
-                        "O PDF contém dados sigilosos e ficará fora do banco criptografado. Guarde em local protegido. Exportar?",
+                        "O PDF contém dados sigilosos e ficará fora do banco criptografado. Guarde em local protegido. " +
+                          (dados.rascunhos.length
+                            ? "Rascunhos não salvos ficam de fora. "
+                            : "") +
+                          "Exportar?",
                       ))
                     )
                       return;
@@ -250,7 +357,10 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                 <FileDown />
                 Exportar PDF
               </Button>
-              <Novo texto="Novo registro" abrir={() => editar("novo")} />
+              <Novo
+                texto="Novo registro"
+                abrir={() => editar({ sessao: sessaoSugerida(dados, local()) })}
+              />
             </div>
           </header>
           <Erro texto={erro} />
@@ -275,7 +385,38 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
             </p>
           )}
           <div className="ficha-registros">
-            {!dados.registros.length && (
+            {temHistorico && (
+              <Input
+                type="search"
+                className="ficha-busca"
+                aria-label="Buscar no histórico"
+                placeholder="Buscar no histórico"
+                value={termo}
+                onChange={(e) => buscar(e.target.value)}
+              />
+            )}
+            {rascunhosNovos.map((v) => (
+              <div className="ficha-rascunho" key={v.id}>
+                <div className="min-w-0 wrap-anywhere">
+                  <strong>Rascunho</strong>
+                  <p>
+                    {v.dados.data && dataBr(v.dados.data)}
+                    {v.dados.demanda && " · " + v.dados.demanda}
+                  </p>
+                </div>
+                <Button
+                  className="contorno"
+                  onClick={() => editar({ rascunho: v.id })}
+                >
+                  <Pencil />
+                  Continuar
+                </Button>
+              </div>
+            ))}
+            {termo.trim() && !eventos.length && (
+              <p className="py-4">Nada encontrado para “{termo.trim()}”.</p>
+            )}
+            {!termo.trim() && !eventos.length && !rascunhosNovos.length && (
               <div className="painel ficha-vazia ficha-vazia-registros">
                 <span className="ficha-vazia-icone" aria-hidden="true">
                   <NotebookPen />
@@ -285,55 +426,81 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
                 </div>
               </div>
             )}
-            {dados.registros.map((r) => (
-              <article className="registro" key={r.id}>
-                <time>
-                  {dataBr(r.data)}
-                  {r.editado_em && <small className="block">Editado</small>}
-                </time>
-                <div className="min-w-0 wrap-anywhere">
-                  <h3 className="serif">{r.demanda}</h3>
-                  <small className="ficha-registro-humor">
-                    {r.chegou && "Chegou " + r.chegou}
-                    {r.humor && " Humor " + r.humor}
-                    {(r.chegou || r.humor) && r.saiu && <ArrowRight />}
-                    {r.saiu && "Saiu " + r.saiu}
-                  </small>
-                  <p className="serif whitespace-pre-wrap">{r.anotacoes}</p>
-                </div>
-                <div className="acoes">
-                  <Button className="link" onClick={() => editar(r)}>
-                    <Pencil />
-                    Editar
-                  </Button>
-                  <Button
-                    title="Excluir registro"
-                    aria-label="Excluir registro"
-                    className="ficha-excluir"
-                    disabled={ocupado}
-                    onClick={() => {
-                      void executar(async () => {
-                        if (
-                          !(await confirmar("Excluir este registro de sessão?"))
-                        )
-                          return;
-                        await excluirRegistro(id, r.id);
-                        guardar(r);
-                        recarregar();
-                        avisar("");
-                      });
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              </article>
-            ))}
+            {eventos.map((evento) => {
+              const r = evento.registro;
+              if (!r)
+                return (
+                  <EventoSessao
+                    key={evento.chave}
+                    evento={evento}
+                    registrar={(alvo) => editar({ sessao: alvo })}
+                  />
+                );
+              return (
+                <article className="registro" key={evento.chave}>
+                  <time>
+                    {dataBr(r.data)}
+                    {r.editado_em && <small className="block">Editado</small>}
+                  </time>
+                  <div className="min-w-0 wrap-anywhere">
+                    <h3 className="serif">{r.demanda}</h3>
+                    <small className="ficha-registro-humor">
+                      {r.chegou && "Chegou " + r.chegou}
+                      {r.humor && " Humor " + r.humor}
+                      {(r.chegou || r.humor) && r.saiu && <ArrowRight />}
+                      {r.saiu && "Saiu " + r.saiu}
+                    </small>
+                    <p className="serif whitespace-pre-wrap">{r.anotacoes}</p>
+                    {r.retomar && (
+                      <p className="ficha-sessao-nota whitespace-pre-wrap">
+                        <strong>Retomar:</strong> {r.retomar}
+                      </p>
+                    )}
+                    {evento.sessao?.observacoes && (
+                      <p className="ficha-sessao-nota whitespace-pre-wrap">
+                        <strong>Agenda:</strong> {evento.sessao.observacoes}
+                      </p>
+                    )}
+                  </div>
+                  <div className="acoes">
+                    <Button
+                      className="link"
+                      onClick={() => editar({ registro: r.id })}
+                    >
+                      <Pencil />
+                      {evento.edicao ? "Continuar edição" : "Editar"}
+                    </Button>
+                    <Button
+                      title="Excluir registro"
+                      aria-label="Excluir registro"
+                      className="ficha-excluir"
+                      disabled={ocupado}
+                      onClick={() => {
+                        void executar(async () => {
+                          if (
+                            !(await confirmar(
+                              "Excluir este registro de sessão?",
+                            ))
+                          )
+                            return;
+                          await excluirRegistro(id, r.id);
+                          guardar(r);
+                          recarregar();
+                          avisar("");
+                        });
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
           {anamnese && (
             <EditorAnamnese
               p={p}
-              inicial={a}
+              dados={dados}
               fechar={() => {
                 abrir(false);
                 recarregar();
@@ -342,15 +509,19 @@ function Conteudo({ id, voltar, agendar, pagamentos, sessao }: Props) {
           )}
           {registro && (
             <EditorRegistro
-              paciente={id}
+              p={p}
+              alvo={registro}
               dados={dados}
-              editar={typeof registro === "object" ? registro : undefined}
-              sessao={registro === "vinculado" ? sessao : undefined}
-              fechar={() => editar(null)}
-              salvo={() => {
+              fechar={() => {
+                editar(null);
+                recarregar();
+              }}
+              salvo={(sessaoParaConcluir) => {
                 editar(null);
                 avisar("Registro salvo.");
                 recarregar();
+                if (sessaoParaConcluir)
+                  void executar(() => concluir(sessaoParaConcluir));
               }}
             />
           )}

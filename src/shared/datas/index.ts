@@ -27,6 +27,8 @@ export function titulo(iso: string, formato: Intl.DateTimeFormatOptions) {
 }
 export const hora = (minutos: number) =>
   dois(Math.floor(minutos / 60)) + ":" + dois(minutos % 60);
+export const menorDeIdade = (nascimento: string | null, hoje: string) =>
+  !!nascimento && parseInt(idade(nascimento, hoje)) < 18;
 export function idade(nascimento: string | null, hoje: string) {
   if (!nascimento) return "Idade não informada";
   return (

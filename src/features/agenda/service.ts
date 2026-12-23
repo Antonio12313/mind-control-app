@@ -37,6 +37,8 @@ export const opcoes = async () => ({
 export const listar = (inicio: string, fim: string) =>
   repo.sessoes(z.iso.date().parse(inicio), z.iso.date().parse(fim));
 export const pendentes = repo.semRegistro;
+export const semConclusao = (hoje: string) =>
+  repo.semConclusao(z.iso.date().parse(hoje));
 export function minutos(texto: string) {
   const hora = z
     .string()
@@ -84,7 +86,7 @@ function cobrar(valor: number | null) {
   if (!valor || valor <= 0)
     throw Error("Informe um valor maior que zero para cobrar a sessão.");
 }
-async function obter(chave: number) {
+export async function obter(chave: number) {
   const s = await repo.sessao(id.parse(chave));
   if (!s) throw Error("Sessão indisponível. Atualize a agenda.");
   return s;
@@ -199,6 +201,16 @@ export async function editar(
       ),
     );
   }
+  // The record always carries the date of its session.
+  for (const [i, a] of alvos.entries())
+    if (a.registro && lote[i].data !== a.data)
+      comandos.push(
+        sql(
+          `UPDATE registros_sessao SET data=?,${carimbo} WHERE id=?`,
+          lote[i].data,
+          a.registro,
+        ),
+      );
   if (s.serie && seguintes)
     comandos.push(
       sql(

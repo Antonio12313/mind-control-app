@@ -4,6 +4,7 @@ import inicial from "../../src-tauri/migrations/001_inicial.sql?raw";
 import configuracoes from "../../src-tauri/migrations/002_configuracoes.sql?raw";
 import convenios from "../../src-tauri/migrations/003_convenios.sql?raw";
 import lancamentosConvenio from "../../src-tauri/migrations/004_lancamentos_convenio.sql?raw";
+import pessoas from "../../src-tauri/migrations/005_pessoas_e_rascunhos.sql?raw";
 import { instalarBanco, type Parametro } from "@/shared/db";
 import { dia, local } from "@/shared/datas";
 
@@ -15,6 +16,7 @@ export async function prepararNavegador() {
   db.run(configuracoes);
   db.run(convenios);
   db.run(lancamentosConvenio);
+  db.run(pessoas);
 
   instalarBanco({
     async consultar<T>(sql: string, params: Parametro[] = []) {
@@ -138,8 +140,16 @@ export async function prepararNavegador() {
     ],
   );
   db.run(
-    "INSERT INTO familiares(anamnese,nome,idade,parentesco,ocupacao,faz_atendimento) VALUES((SELECT id FROM anamneses WHERE paciente=?),?,?,?,?,?)",
-    [ana, "Márcia Lima", 58, "Mãe", "Professora aposentada", 0],
+    "INSERT INTO pessoas_paciente(id,paciente,nome,idade,parentesco,ocupacao,telefone,cpf,familiar,emergencia) VALUES('marcia',?,?,?,?,?,?,?,1,1)",
+    [
+      ana,
+      "Márcia Lima",
+      58,
+      "Mãe",
+      "Professora aposentada",
+      "(82) 99911-2003",
+      "11144477735",
+    ],
   );
 
   const inserirSessao = (
@@ -168,12 +178,28 @@ export async function prepararNavegador() {
     "Agendada",
     2600,
   );
+  const caio = inserirPaciente(
+    "Caio Mendes",
+    null,
+    dia(hoje, -4000),
+    "(82) 99911-1006",
+    18000,
+  );
+  db.run(
+    "INSERT INTO pessoas_paciente(id,paciente,nome,parentesco,responsavel_pagamento) VALUES('paula',?,'Paula Mendes','Mãe',1)",
+    [caio],
+  );
+  inserirSessao(clara, dia(hoje, -1), 600, 50, "Agendada", 2600);
+  inserirSessao(ana, dia(hoje, -21), 600, 50, "Falta", 25000);
+  db.run(
+    "UPDATE sessoes SET observacoes='Avisou em cima da hora por causa do trabalho.' WHERE status='Falta'",
+  );
   void s3;
   void s4;
   void passada;
 
   db.run(
-    "INSERT INTO registros_sessao(paciente,sessao,data,humor,demanda,anotacoes) VALUES(?,?,?,?,?,?)",
+    "INSERT INTO registros_sessao(paciente,sessao,data,humor,demanda,anotacoes,retomar) VALUES(?,?,?,?,?,?,?)",
     [
       ana,
       null,
@@ -181,6 +207,7 @@ export async function prepararNavegador() {
       "Ansioso",
       "Ansiedade no trabalho",
       "Relatou melhora ao estabelecer limites na rotina. Retomamos estratégias para lidar com a sobrecarga.",
+      "Perguntar como foi a conversa com a liderança.",
     ],
   );
   db.run(

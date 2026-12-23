@@ -16,7 +16,12 @@ import {
 import { dataBr, hora, titulo, dia, local, mes } from "@/shared/datas";
 import { Novo, Linha, Abas, Painel } from "@/shared/ui/base";
 import { reais } from "@/shared/format";
-import { listar, pendentes, proxima } from "@/features/agenda/service";
+import {
+  listar,
+  pendentes,
+  proxima,
+  semConclusao as abertas,
+} from "@/features/agenda/service";
 import type { Sessao } from "@/features/agenda/repository";
 import type { Edicao } from "@/features/agenda/Editor";
 import { carregar, resumo, soma } from "@/features/dinheiro/service";
@@ -32,6 +37,7 @@ type Props = {
 };
 type Resolver = {
   faltam: Sessao[];
+  abertas: Sessao[];
   atrasos: number;
   documentos: number;
   entrou: number;
@@ -43,13 +49,18 @@ const comecoSemana = (data: string) =>
 
 async function carregarLateral(hoje: string): Promise<Resolver> {
   const periodo = mes(hoje);
-  const [faltam, dados] = await Promise.all([pendentes(), carregar(periodo)]);
+  const [faltam, anteriores, dados] = await Promise.all([
+    pendentes(),
+    abertas(hoje),
+    carregar(periodo),
+  ]);
   const r = resumo(dados, periodo, "Consultório", hoje);
   const abertasMes = r.abertas.filter(
     (l) => (l.vencimento ?? l.competencia).slice(0, 7) === periodo,
   );
   return {
     faltam,
+    abertas: anteriores,
     atrasos: r.vencidas.length,
     documentos: r.documentos.length,
     entrou: r.entrou,
@@ -142,9 +153,9 @@ export function Hoje({
   const atrasada = (s: Sessao) =>
     s.status === "Agendada" &&
     (s.data < hoje || (s.data === hoje && s.inicio + s.duracao <= agora));
-  const semConclusaoHoje = agenda
+  const semConclusaoAteHoje = agenda
     ? []
-    : (lista ?? []).filter((s) => atrasada(s));
+    : [...(lista ?? []).filter((s) => atrasada(s)), ...(r?.abertas ?? [])];
   const inicio = Math.min(
     480,
     ...ativas.map((s) => Math.floor(s.inicio / 60) * 60),
@@ -467,7 +478,7 @@ export function Hoje({
                                               Editar
                                             </Button>
                                             <Button
-                                              className="primario"
+                                              className="contorno"
                                               title="Concluir (Alt+C)"
                                               onClick={() =>
                                                 abrir({
@@ -479,6 +490,15 @@ export function Hoje({
                                             >
                                               <Check />
                                               Concluir
+                                            </Button>
+                                            <Button
+                                              className="primario"
+                                              onClick={() =>
+                                                ficha(s.paciente, s.id)
+                                              }
+                                            >
+                                              <NotebookPen />
+                                              Atender
                                             </Button>
                                           </div>
                                         ) : (
@@ -609,15 +629,17 @@ export function Hoje({
                   {!r.faltam.length &&
                     !r.atrasos &&
                     !r.documentos &&
-                    !semConclusaoHoje.length && (
+                    !semConclusaoAteHoje.length && (
                       <p className="py-4">Tudo em dia.</p>
                     )}
-                  {!!semConclusaoHoje.length && (
+                  {!!semConclusaoAteHoje.length && (
                     <Linha acao={() => verSemConclusao(true)}>
                       <TriangleAlert className="alerta" />
                       <span className="alerta">
-                        {semConclusaoHoje.length}{" "}
-                        {semConclusaoHoje.length === 1 ? "sessão" : "sessões"}{" "}
+                        {semConclusaoAteHoje.length}{" "}
+                        {semConclusaoAteHoje.length === 1
+                          ? "sessão"
+                          : "sessões"}{" "}
                         sem conclusão
                       </span>
                     </Linha>
@@ -680,7 +702,7 @@ export function Hoje({
                     titulo="Sessões sem conclusão"
                     fechar={() => verSemConclusao(false)}
                   >
-                    {semConclusaoHoje.map((s) => (
+                    {semConclusaoAteHoje.map((s) => (
                       <Linha
                         key={s.id}
                         acao={() => {
@@ -689,6 +711,7 @@ export function Hoje({
                         }}
                       >
                         <span>
+                          {s.data !== hoje && dataBr(s.data) + " · "}
                           {hora(s.inicio)} · {nome(s)}
                         </span>
                         <strong>Concluir</strong>

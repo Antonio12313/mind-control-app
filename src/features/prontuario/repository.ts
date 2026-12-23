@@ -1,44 +1,68 @@
 import { consultar, executarTransacao } from "@/shared/db";
-import type { Anamnese, Historico, Registro } from "./schema";
+import { contato } from "../pacientes/schema";
+import { carregarPessoas } from "../pacientes/repository";
+import type { Anamnese, Historico, Rascunho, Registro } from "./schema";
 const agora = "datetime('now','localtime')";
 export async function carregar(id: number) {
-  const [[anamnese], familia, registros, sessoes] = await Promise.all([
-    consultar("SELECT * FROM anamneses WHERE paciente=?", [id]),
-    consultar(
-      "SELECT * FROM familiares WHERE anamnese=(SELECT id FROM anamneses WHERE paciente=?) ORDER BY id",
-      [id],
-    ),
-    consultar(
-      "SELECT * FROM registros_sessao WHERE paciente=? ORDER BY data DESC,id DESC",
-      [id],
-    ),
-    consultar(
-      "SELECT id,data,inicio,status FROM sessoes WHERE paciente=? ORDER BY data DESC,inicio DESC",
-      [id],
-    ),
-  ]);
-  return { anamnese, familia, registros, sessoes };
+  const [[anamnese], pessoas, registros, sessoes, rascunhos] =
+    await Promise.all([
+      consultar("SELECT * FROM anamneses WHERE paciente=?", [id]),
+      carregarPessoas(id),
+      consultar(
+        "SELECT * FROM registros_sessao WHERE paciente=? ORDER BY data DESC,id DESC",
+        [id],
+      ),
+      consultar(
+        "SELECT id,data,inicio,duracao,status,observacoes FROM sessoes WHERE paciente=? ORDER BY data DESC,inicio DESC",
+        [id],
+      ),
+      consultar(
+        "SELECT id,registro,dados FROM rascunhos_registro WHERE paciente=? ORDER BY atualizado_em DESC",
+        [id],
+      ),
+    ]);
+  return { anamnese, pessoas, registros, sessoes, rascunhos };
 }
 export function gravarAnamnese(id: number, { familia, ...dados }: Anamnese) {
   const campos = Object.keys(dados);
-  const chave = "(SELECT id FROM anamneses WHERE paciente=?)";
+  const ids = familia.map((f) => f.id);
+  const ausentes = `paciente=? AND familiar=1 AND id NOT IN (${ids.map(() => "?")})`;
   return executarTransacao([
     {
       sql: `INSERT INTO anamneses (paciente,${campos}) VALUES (?,${campos.map(() => "?")}) ON CONFLICT(paciente) DO UPDATE SET ${campos.map((c) => c + "=excluded." + c)}, atualizado_em=${agora}`,
       params: [id, ...Object.values(dados)],
     },
-    { sql: `DELETE FROM familiares WHERE anamnese=${chave}`, params: [id] },
-    ...familia.map((f) => ({
-      sql: `INSERT INTO familiares (anamnese,nome,idade,parentesco,ocupacao,faz_atendimento) VALUES (${chave},?,?,?,?,?)`,
-      params: [
-        id,
-        f.nome,
-        f.idade,
-        f.parentesco,
-        f.ocupacao,
-        f.faz_atendimento,
-      ],
-    })),
+    // People who hold a role stay in the registration when they leave the family list.
+    {
+      sql: `DELETE FROM pessoas_paciente WHERE ${ausentes} AND responsavel_legal=0 AND responsavel_pagamento=0 AND emergencia=0`,
+      params: [id, ...ids],
+    },
+    {
+      sql: `UPDATE pessoas_paciente SET familiar=0,atualizado_em=${agora} WHERE ${ausentes}`,
+      params: [id, ...ids],
+    },
+    ...familia.map((f) => {
+      // An incomplete number being typed never replaces the one already stored.
+      const cpf = contato.cpf.safeParse(f.cpf),
+        telefone = contato.telefone.safeParse(f.telefone);
+      return {
+        sql: `INSERT INTO pessoas_paciente (id,paciente,nome,idade,parentesco,ocupacao,faz_atendimento,telefone,cpf,familiar) VALUES (?,?,?,?,?,?,?,?,?,1)
+ ON CONFLICT(id) DO UPDATE SET nome=excluded.nome,idade=excluded.idade,parentesco=excluded.parentesco,ocupacao=excluded.ocupacao,faz_atendimento=excluded.faz_atendimento,familiar=1,telefone=iif(?,excluded.telefone,telefone),cpf=iif(?,excluded.cpf,cpf),atualizado_em=${agora} WHERE paciente=excluded.paciente`,
+        params: [
+          f.id,
+          id,
+          f.nome,
+          f.idade,
+          f.parentesco,
+          f.ocupacao,
+          f.faz_atendimento,
+          telefone.data ?? null,
+          cpf.data ?? null,
+          Number(telefone.success),
+          Number(cpf.success),
+        ],
+      };
+    }),
   ]);
 }
 export function validarVinculo(paciente: number, sessao: number, id?: number) {
@@ -47,7 +71,26 @@ export function validarVinculo(paciente: number, sessao: number, id?: number) {
     [sessao, paciente, sessao, id ?? 0],
   );
 }
-export function gravarRegistro(paciente: number, dados: Registro, id?: number) {
+export function gravarRascunho(paciente: number, r: Rascunho) {
+  return executarTransacao([
+    {
+      sql: `INSERT INTO rascunhos_registro(id,paciente,registro,dados) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET dados=excluded.dados,atualizado_em=${agora} WHERE paciente=excluded.paciente`,
+      params: [r.id, paciente, r.registro, JSON.stringify(r.dados)],
+    },
+  ]);
+}
+const semRascunho = (paciente: number, id: string) => ({
+  sql: "DELETE FROM rascunhos_registro WHERE paciente=? AND id=?",
+  params: [paciente, id],
+});
+export const apagarRascunho = (paciente: number, id: string) =>
+  executarTransacao([semRascunho(paciente, id)]);
+export function gravarRegistro(
+  paciente: number,
+  dados: Registro,
+  id?: number,
+  rascunho?: string,
+) {
   const campos = Object.keys(dados);
   return executarTransacao([
     id
@@ -59,6 +102,7 @@ export function gravarRegistro(paciente: number, dados: Registro, id?: number) {
           sql: `INSERT INTO registros_sessao (paciente,${campos}) VALUES (?,${campos.map(() => "?")})`,
           params: [paciente, ...Object.values(dados)],
         },
+    ...(rascunho ? [semRascunho(paciente, rascunho)] : []),
   ]);
 }
 export function apagar(paciente: number, id: number) {

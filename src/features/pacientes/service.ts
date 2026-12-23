@@ -4,6 +4,8 @@ import {
   entrada,
   identificador,
   paciente,
+  pessoaEntrada,
+  pessoas,
   type Paciente,
 } from "./schema";
 import * as repo from "./repository";
@@ -34,9 +36,24 @@ export function filtrar(
         !!(numero && p.cpf?.includes(numero))),
   );
 }
-export async function salvarPaciente(dados: unknown, id?: number) {
+export async function listarPessoas(id: number) {
+  return pessoas.parse(await repo.carregarPessoas(identificador.parse(id)));
+}
+export const validarPessoa = (dados: unknown) => pessoaEntrada.parse(dados);
+export async function salvarPessoa(id: number, dados: unknown) {
+  await repo.gravarPessoa(identificador.parse(id), validarPessoa(dados));
+}
+export function removerPessoa(id: number, pessoa: string) {
+  return repo.removerPessoa(identificador.parse(id), pessoa);
+}
+export async function salvarPaciente(
+  dados: unknown,
+  id?: number,
+  pessoa?: unknown,
+) {
   identificador.optional().parse(id);
   const p = entrada.parse(dados);
+  const vinculada = pessoa ? validarPessoa(pessoa) : undefined;
   if (p.tipo === "Convênio") {
     if (!p.convenio_id) throw new Aviso("Escolha um convênio.");
     const convenio = await repo.convenio(p.convenio_id);
@@ -54,7 +71,7 @@ export async function salvarPaciente(dados: unknown, id?: number) {
     throw new Aviso(
       "Este CPF já está cadastrado. Confira também os arquivados.",
     );
-  await repo.gravar(p, id);
+  await repo.gravar(p, id, vinculada);
 }
 export function arquivar(id: number, estado: boolean) {
   return repo.definirArquivo(

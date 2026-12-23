@@ -2,7 +2,14 @@ import { expect, it, beforeEach } from "vitest";
 import { bancoTeste } from "@/shared/db/teste";
 import { consultar, executarTransacao } from "@/shared/db";
 import { comando, sessao } from "./repository";
-import { agendar, editar, mudarStatus, concluir, listar } from "./service";
+import {
+  agendar,
+  editar,
+  mudarStatus,
+  concluir,
+  listar,
+  semConclusao,
+} from "./service";
 bancoTeste();
 const base = {
   paciente: 1,
@@ -163,4 +170,24 @@ it("calcula sessões e valor do convênio arredondando para cima", async () => {
     valor: null,
   });
   expect((await sessao(4)).valor).toBe(25000);
+});
+
+it("lista sessões de dias anteriores sem conclusão", async () => {
+  await agendar(base);
+  await agendar({ ...base, data: "2026-12-15" });
+  expect(await semConclusao("2026-12-15")).toMatchObject([{ id: 1 }]);
+  await mudarStatus(1, "Cancelada");
+  expect(await semConclusao("2026-12-15")).toHaveLength(0);
+});
+it("move a data do registro junto com a sessão", async () => {
+  await agendar(base);
+  await executarTransacao([
+    comando(
+      "INSERT INTO registros_sessao(paciente,sessao,data,demanda) VALUES(1,1,'2026-12-14','Sono')",
+    ),
+  ]);
+  await editar(1, { ...base, data: "2026-12-16" });
+  expect(await consultar("SELECT data FROM registros_sessao")).toMatchObject([
+    { data: "2026-12-16" },
+  ]);
 });

@@ -1,6 +1,6 @@
-import { consultar, executarTransacao } from "@/shared/db";
+import { consultar, executarTransacao, type Comando } from "@/shared/db";
 import { local } from "@/shared/datas";
-import type { Paciente, entrada } from "./schema";
+import type { Paciente, Pessoa, entrada } from "./schema";
 import type { z } from "zod";
 const agora = "datetime('now','localtime')";
 export function carregarPacientes(id?: number) {
@@ -31,7 +31,49 @@ export function convenio(id: number) {
     [id],
   ).then((linhas) => linhas[0]);
 }
-export function gravar(dados: z.output<typeof entrada>, id?: number) {
+export const carregarPessoas = (paciente: number) =>
+  consultar("SELECT * FROM pessoas_paciente WHERE paciente=? ORDER BY rowid", [
+    paciente,
+  ]);
+function comandosPessoa(p: Pessoa, paciente?: number): Comando[] {
+  const campos = Object.keys(p).filter((c) => c !== "id") as (keyof Pessoa)[];
+  // Without an id, the person belongs to the patient inserted in the same transaction.
+  const dono = paciente ? "?" : "(SELECT max(id) FROM pacientes)";
+  const donoParams = paciente ? [paciente] : [];
+  return [
+    ...(p.responsavel_pagamento
+      ? [
+          {
+            sql: `UPDATE pessoas_paciente SET responsavel_pagamento=0 WHERE paciente=${dono} AND id<>?`,
+            params: [...donoParams, p.id],
+          },
+        ]
+      : []),
+    {
+      sql: `INSERT INTO pessoas_paciente(id,paciente,${campos}) VALUES (?,${dono},${campos.map(() => "?")}) ON CONFLICT(id) DO UPDATE SET ${campos.map((c) => c + "=excluded." + c)},atualizado_em=${agora} WHERE paciente=excluded.paciente`,
+      params: [p.id, ...donoParams, ...campos.map((c) => p[c])],
+    },
+  ];
+}
+export const gravarPessoa = (paciente: number, p: Pessoa) =>
+  executarTransacao(comandosPessoa(p, paciente));
+export function removerPessoa(paciente: number, id: string) {
+  return executarTransacao([
+    {
+      sql: "DELETE FROM pessoas_paciente WHERE paciente=? AND id=? AND familiar=0",
+      params: [paciente, id],
+    },
+    {
+      sql: `UPDATE pessoas_paciente SET responsavel_legal=0,responsavel_pagamento=0,emergencia=0,atualizado_em=${agora} WHERE paciente=? AND id=?`,
+      params: [paciente, id],
+    },
+  ]);
+}
+export function gravar(
+  dados: z.output<typeof entrada>,
+  id?: number,
+  pessoa?: Pessoa,
+) {
   const campos = Object.keys(dados),
     valores = Object.values(dados);
   return executarTransacao([
@@ -44,6 +86,7 @@ export function gravar(dados: z.output<typeof entrada>, id?: number) {
           sql: `INSERT INTO pacientes(${campos}) VALUES (${campos.map(() => "?")})`,
           params: valores,
         },
+    ...(pessoa ? comandosPessoa(pessoa, id) : []),
   ]);
 }
 export function definirArquivo(id: number, arquivar: boolean) {
@@ -57,8 +100,9 @@ export function definirArquivo(id: number, arquivar: boolean) {
 export function historico(id: number) {
   return consultar(
     `SELECT 1 FROM sessoes WHERE paciente=? UNION ALL SELECT 1 FROM registros_sessao WHERE paciente=?
- UNION ALL SELECT 1 FROM anamneses WHERE paciente=? UNION ALL SELECT 1 FROM lancamentos WHERE paciente=? LIMIT 1`,
-    [id, id, id, id],
+ UNION ALL SELECT 1 FROM anamneses WHERE paciente=? UNION ALL SELECT 1 FROM lancamentos WHERE paciente=?
+ UNION ALL SELECT 1 FROM rascunhos_registro WHERE paciente=? LIMIT 1`,
+    [id, id, id, id, id],
   );
 }
 export function apagar(id: number) {

@@ -5,19 +5,27 @@ import { consultar, executarTransacao } from "@/shared/db";
 import {
   arquivar,
   excluirPaciente,
+  listarPessoas,
   pacientes,
+  removerPessoa,
   salvarPaciente,
+  salvarPessoa,
 } from "../pacientes/service";
 import { gerarPdf } from "./pdf";
 import { anamnese } from "./schema";
 import {
+  acompanhamento,
   carregar,
+  descartarRascunho,
   desfazer,
   excluirRegistro,
+  linhaDoTempo,
   novoRegistro,
   resumo,
   salvarAnamnese,
+  salvarRascunho,
   salvarRegistro,
+  sessaoSugerida,
 } from "./service";
 
 bancoTeste();
@@ -145,4 +153,135 @@ it("mantém todos os campos da anamnese do projeto antigo", () => {
   expect(Object.keys(anamnese.shape)).toEqual(expect.arrayContaining(campos));
   expect(anamnese.shape).not.toHaveProperty("extra_fields");
   expect(anamnese.shape).not.toHaveProperty("idade");
+});
+
+it("compartilha a mesma pessoa entre cadastro e família sem perder papéis", async () => {
+  const mae = {
+    id: "mae",
+    nome: "Maria",
+    parentesco: "Mãe",
+    telefone: "(82) 99911-1001",
+    cpf: "529.982.247-25",
+    familiar: 1,
+    responsavel_legal: 1,
+    responsavel_pagamento: 1,
+  };
+  await salvarPessoa(1, mae);
+  const [f] = (await carregar(1)).familia;
+  expect(f).toMatchObject({
+    id: "mae",
+    telefone: "(82) 99911-1001",
+    cpf: "52998224725",
+  });
+  // A number still being typed must not erase the stored one.
+  await salvarAnamnese(
+    1,
+    { familia: [{ ...f, idade: 40, cpf: "529.9" }], rascunho: 0 },
+    true,
+  );
+  expect((await listarPessoas(1))[0]).toMatchObject({
+    idade: 40,
+    cpf: "52998224725",
+    responsavel_legal: 1,
+  });
+  expect(() =>
+    salvarAnamnese(1, { familia: [{ ...f, cpf: "529.9" }], rascunho: 0 }),
+  ).toThrow("CPF");
+  await salvarPessoa(1, {
+    id: "pai",
+    nome: "José",
+    familiar: 1,
+    responsavel_pagamento: 1,
+  });
+  expect((await listarPessoas(1)).map((p) => p.responsavel_pagamento)).toEqual([
+    0, 1,
+  ]);
+  await removerPessoa(1, "pai");
+  await salvarAnamnese(1, { familia: [] });
+  expect(await listarPessoas(1)).toMatchObject([
+    { id: "mae", familiar: 0, responsavel_legal: 1 },
+  ]);
+  await expect(salvarPessoa(1, { id: "x", nome: "Sem papel" })).rejects.toThrow(
+    "pelo menos uma",
+  );
+  await salvarPessoa(2, { ...mae, nome: "Invasora" });
+  expect((await listarPessoas(1))[0].nome).toBe("Maria");
+});
+
+it("mantém a anamnese concluída durante uma correção", async () => {
+  await salvarAnamnese(1, { queixa: "Sono", rascunho: 0 });
+  const { anamnese: a } = await carregar(1);
+  await salvarAnamnese(1, { ...a, queixa: "Sono leve", familia: [{}] }, true);
+  expect((await carregar(1)).anamnese).toMatchObject({
+    rascunho: 0,
+    queixa: "Sono leve",
+  });
+});
+
+it("guarda o rascunho sem alterar o registro salvo até a confirmação", async () => {
+  const dados = { ...novoRegistro({ id: 1, data: "2026-10-30" }), demanda: "" };
+  await salvarRascunho(1, {
+    id: "r1",
+    registro: null,
+    dados: { ...dados, anotacoes: "Pela metade" },
+  });
+  expect((await carregar(1)).rascunhos).toMatchObject([
+    { id: "r1", dados: { sessao: 1, anotacoes: "Pela metade" } },
+  ]);
+  await expect(excluirPaciente(1)).rejects.toThrow("histórico");
+  const texto = "a".repeat(15000);
+  await salvarRegistro(
+    1,
+    { ...dados, demanda: "Sono", anotacoes: texto, retomar: "Diário" },
+    undefined,
+    "r1",
+  );
+  let ficha = await carregar(1);
+  expect(ficha.rascunhos).toHaveLength(0);
+  expect(ficha.registros[0]).toMatchObject({
+    anotacoes: texto,
+    retomar: "Diário",
+  });
+  await salvarRascunho(1, {
+    id: "r2",
+    registro: 1,
+    dados: { ...ficha.registros[0], demanda: "Alterada" },
+  });
+  ficha = await carregar(1);
+  expect(ficha.registros[0].demanda).toBe("Sono");
+  expect(linhaDoTempo(ficha, "2026-11-01", 0)[0].edicao?.id).toBe("r2");
+  await descartarRascunho(1, "r2");
+  expect((await carregar(1)).rascunhos).toHaveLength(0);
+});
+
+it("reúne faltas, observações e registros no histórico e sugere a sessão", async () => {
+  await executarTransacao([
+    {
+      sql: "INSERT INTO sessoes(paciente,data,inicio,status,observacoes) VALUES(1,'2026-10-23',550,'Falta','Avisou por mensagem'),(1,'2026-11-06',550,'Agendada',''),(1,'2026-11-13',550,'Agendada','')",
+      params: [],
+    },
+  ]);
+  const antes = await carregar(1);
+  expect(sessaoSugerida(antes, "2026-10-31")).toBe(1);
+  expect(sessaoSugerida(antes, "2026-12-31")).toBeUndefined();
+  expect(sessaoSugerida(antes, "2026-11-06")).toBe(3);
+  await salvarRegistro(1, {
+    data: "2026-10-30",
+    sessao: 1,
+    demanda: "Insônia",
+    retomar: "Rotina",
+  });
+  const dados = await carregar(1);
+  expect(acompanhamento(dados, "2026-11-01", 0)).toMatchObject({
+    proxima: { data: "2026-11-06" },
+    ultima: { data: "2026-10-30" },
+    realizadas: 1,
+    faltas: 1,
+    retomar: "Rotina",
+  });
+  const chaves = (termo: string) =>
+    linhaDoTempo(dados, "2026-11-01", 0, termo).map((e) => e.chave);
+  expect(chaves("")).toEqual(["r1", "s2"]);
+  expect(chaves("insonia")).toEqual(["r1"]);
+  expect(chaves("MENSAGEM")).toEqual(["s2"]);
 });

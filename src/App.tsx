@@ -8,6 +8,7 @@ import { Dinheiro } from "@/features/dinheiro/Dinheiro";
 import { Ajustes } from "@/features/ajustes/Ajustes";
 import { Convenios } from "@/features/convenios/Convenios";
 import { Editor, type Edicao } from "@/features/agenda/Editor";
+import { obter } from "@/features/agenda/service";
 import { local } from "@/shared/datas";
 
 const paginas = [
@@ -144,6 +145,11 @@ export default function App({ bloquear }: { bloquear?: () => void }) {
               );
             }}
             sessao={sessao}
+            revisao={revisao}
+            concluir={async (id) => {
+              const s = await obter(id);
+              abrirAgenda({ s, data: s.data, concluir: true });
+            }}
             mostrar={() => alternarOculto(false)}
           />
         ) : (

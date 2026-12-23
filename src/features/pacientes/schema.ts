@@ -26,6 +26,11 @@ export const cpf = opcional(20)
   .transform((v) => (v === null ? null : v.replace(/[.\s-]/g, "")))
   .refine((v) => v === null || valido(v), "Confira os 11 dígitos do CPF.");
 
+const telefone = opcional(20).refine(
+  (v) => v === null || [10, 11].includes(v.replace(/\D/g, "").length),
+  "Informe telefone com DDD.",
+);
+
 const convenioId = z.preprocess(
   (v) => (v === "" || v == null ? null : Number(v)),
   z.number().int().positive().nullable(),
@@ -39,10 +44,7 @@ const cadastro = z.object({
     (v) => !v || (z.iso.date().safeParse(v).success && v < local()),
     "Informe uma data de nascimento anterior a hoje.",
   ),
-  telefone: opcional(20).refine(
-    (v) => v === null || [10, 11].includes(v.replace(/\D/g, "").length),
-    "Informe telefone com DDD.",
-  ),
+  telefone,
   email: opcional().refine(
     (v) => !v || z.email().safeParse(v).success,
     "Confira o endereço de e-mail.",
@@ -59,8 +61,6 @@ const cadastro = z.object({
     .max(9999999, "Valor máximo de R$ 99.999,99.")
     .nullable()
     .default(null),
-  responsavel_nome: opcional(),
-  responsavel_cpf: cpf,
 });
 export const entrada = cadastro
   .extend({
@@ -81,6 +81,39 @@ export const paciente = cadastro.extend({
   proxima: z.string().nullable(),
   pendencias: z.number().int(),
 });
+export const papeis = {
+  responsavel_legal: "Responsável legal",
+  responsavel_pagamento: "Responsável pelo pagamento",
+  emergencia: "Contato de emergência",
+} as const;
+export type Papel = keyof typeof papeis;
+export const nomesPapeis = Object.keys(papeis) as Papel[];
+const pessoaLida = z.object({
+  id: z.string().min(1),
+  nome: z.string(),
+  parentesco: z.string().trim().max(255).default(""),
+  telefone: z.string().nullable().default(null),
+  cpf: z.string().nullable().default(null),
+  idade: z.int().min(0).max(120).nullable().default(null),
+  ocupacao: z.string().max(255).default(""),
+  faz_atendimento: bit.default(0),
+  familiar: bit.default(0),
+  responsavel_legal: bit.default(0),
+  responsavel_pagamento: bit.default(0),
+  emergencia: bit.default(0),
+});
+export const pessoas = pessoaLida.array();
+export type Pessoa = z.infer<typeof pessoaLida>;
+export const contato = { cpf, telefone };
+export const pessoaEntrada = pessoaLida
+  .extend({
+    nome: z.string().trim().min(1, "Informe o nome.").max(255),
+    ...contato,
+  })
+  .refine((p) => p.familiar || nomesPapeis.some((k) => p[k]), {
+    message: "Marque pelo menos uma opção.",
+    path: ["papeis"],
+  });
 export type Paciente = z.infer<typeof paciente>;
 export const nomeDe = (p: Paciente) => p.nome_social || p.nome;
 

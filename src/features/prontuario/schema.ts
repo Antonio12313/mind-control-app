@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { bit, identificador } from "../pacientes/schema";
+import { novoId } from "@/shared/id";
+import { bit, contato, identificador } from "../pacientes/schema";
 
 export const opcoes = {
   escolaridade: [
@@ -56,7 +57,15 @@ export const rotulos = {
 const curto = z.string().max(255).default(""),
   longo = z.string().max(5000).default(""),
   avaliacao = bit.nullable().default(null);
+const texto = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .nullable()
+    .default("")
+    .transform((v) => v ?? "");
 export const familiar = z.object({
+  id: z.string().min(1).default(novoId),
   nome: curto,
   idade: z
     .int()
@@ -67,6 +76,11 @@ export const familiar = z.object({
   parentesco: curto,
   ocupacao: curto,
   faz_atendimento: bit.default(0),
+  telefone: texto(20),
+  cpf: texto(14),
+});
+export const familiarCompleto = z.object({
+  familia: z.object(contato).array(),
 });
 export const anamnese = z.object({
   genero: curto,
@@ -109,7 +123,8 @@ const humor = z.enum(humores).nullable().default(null);
 export const registro = z.object({
   data: z.iso.date("Informe uma data válida."),
   demanda: z.string().trim().min(1, "Informe a demanda da sessão.").max(255),
-  anotacoes: z.string().max(2000).default(""),
+  anotacoes: z.string().max(20000).default(""),
+  retomar: z.string().max(1000).default(""),
   chegou: humor,
   humor,
   saiu: humor,
@@ -122,4 +137,15 @@ export const historico = registro.extend({
   criado_em: z.string(),
   atualizado_em: z.string(),
 });
+const dadosRascunho = registro.extend({
+  data: z.string(),
+  demanda: z.string().max(255),
+});
+export type DadosRegistro = z.infer<typeof dadosRascunho>;
+export const rascunho = z.object({
+  id: z.string().min(1),
+  registro: identificador.nullable(),
+  dados: dadosRascunho,
+});
+export type Rascunho = z.infer<typeof rascunho>;
 export type Historico = z.infer<typeof historico>;

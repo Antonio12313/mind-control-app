@@ -102,6 +102,7 @@ export async function gerarPdf(p: Paciente, prontuario: Prontuario) {
     if (r.humor) escrever("Humor · " + r.humor);
     if (r.saiu) escrever("Saiu · " + r.saiu);
     if (r.anotacoes) escrever(r.anotacoes);
+    if (r.retomar) escrever("Retomar na próxima sessão · " + r.retomar);
     if (r.editado_em)
       escrever("Editado em " + dataBr(r.editado_em.slice(0, 10)));
   }

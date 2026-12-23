@@ -12,7 +12,7 @@ import {
   formatarTelefone,
 } from "@/shared/ui/campos";
 import { confirmar } from "@/shared/confirmar";
-import { dataBr } from "@/shared/datas";
+import { dataBr, local, menorDeIdade } from "@/shared/datas";
 import {
   limparErrosFormulario,
   marcarErroCampo,
@@ -21,9 +21,21 @@ import {
 import { reais } from "@/shared/format";
 import { listarConvenios } from "../convenios/service";
 import type { Convenio } from "../convenios/schema";
-import { arquivar, excluirPaciente, salvarPaciente } from "./service";
+import {
+  arquivar,
+  excluirPaciente,
+  salvarPaciente,
+  validarPessoa,
+} from "./service";
 import { Erro, useAcao } from "./interface";
 import { Aviso, type Paciente } from "./schema";
+import { marcarErroPessoa } from "./erros";
+import {
+  CamposPessoa,
+  lerPessoa,
+  pessoaPreenchida,
+  PessoasPaciente,
+} from "./Pessoas";
 
 const campos = {
   nome: "Nome completo",
@@ -36,8 +48,6 @@ const campos = {
   tipo: "Tipo",
   convenio_nome: "Convênio",
   valor_sessao: "Valor da sessão",
-  responsavel_nome: "Nome do responsável",
-  responsavel_cpf: "CPF do responsável",
   observacoes: "Observações",
 };
 export function EditorPaciente({
@@ -57,6 +67,7 @@ export function EditorPaciente({
     [convenios, definirConvenios] = useState<Convenio[] | null>(null),
     [sujo, definirSujo] = useState(false);
   const { erro, ocupado, executar } = useAcao();
+  const menor = menorDeIdade(data, local());
   useEffect(() => {
     let ativo = true;
     listarConvenios().then(
@@ -83,7 +94,7 @@ export function EditorPaciente({
     fechar();
   }
   const texto = (
-    chave: "nome" | "nome_social" | "email" | "endereco" | "responsavel_nome",
+    chave: "nome" | "nome_social" | "email" | "endereco",
     extra?: { required?: boolean; autoFocus?: boolean },
   ) => (
     <label>
@@ -111,10 +122,23 @@ export function EditorPaciente({
           e.preventDefault();
           const form = e.currentTarget;
           limparErrosFormulario(form);
-          const dados = Object.fromEntries(new FormData(form));
+          const campos = new FormData(form);
+          const dados = Object.fromEntries(campos);
+          const pessoa =
+            !p && pessoaPreenchida(campos) ? lerPessoa(campos) : undefined;
           void executar(async () => {
             try {
-              await salvarPaciente({ ...dados, nascimento: data }, p?.id);
+              if (pessoa) validarPessoa(pessoa);
+            } catch (erro) {
+              if (marcarErroPessoa(form, erro)) return;
+              throw erro;
+            }
+            try {
+              await salvarPaciente(
+                { ...dados, nascimento: data },
+                p?.id,
+                pessoa,
+              );
             } catch (erro) {
               if (
                 erro instanceof Aviso &&
@@ -212,14 +236,17 @@ export function EditorPaciente({
                 : `prazo de ${convenioSelecionado.prazo_dias} dias`}
             </p>
           ) : null)}
-        <details open={!!(p?.responsavel_nome || p?.responsavel_cpf)}>
-          <summary>Responsável pelo pagamento</summary>
-          {texto("responsavel_nome")}
-          <label>
-            {campos.responsavel_cpf}
-            <CampoCPF nome="responsavel_cpf" inicial={p?.responsavel_cpf} />
-          </label>
-        </details>
+        {!p && (
+          <details key={String(menor)} open={menor || undefined}>
+            <summary>Responsável ou contato de emergência</summary>
+            <div className="grid gap-3">
+              {menor && (
+                <p>Paciente menor de idade. Informe o responsável legal.</p>
+              )}
+              <CamposPessoa />
+            </div>
+          </details>
+        )}
         <label>
           Observações
           <Textarea
@@ -254,7 +281,6 @@ export function Cadastro({
     nascimento: p.nascimento && dataBr(p.nascimento),
     cpf: p.cpf ? formatarCpf(p.cpf) : null,
     telefone: p.telefone ? formatarTelefone(p.telefone) : null,
-    responsavel_cpf: p.responsavel_cpf ? formatarCpf(p.responsavel_cpf) : null,
     valor_sessao: p.valor_sessao === null ? null : reais(p.valor_sessao),
   };
   return (
@@ -279,7 +305,8 @@ export function Cadastro({
             </div>
           ))}
       </dl>
-      <div className="acoes">
+      <PessoasPaciente p={p} atualizar={atualizar} />
+      <div className="acoes mt-6">
         <Button
           className="contorno"
           disabled={ocupado}

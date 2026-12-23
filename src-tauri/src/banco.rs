@@ -17,6 +17,7 @@ const MIGRACOES: &[&str] = &[
     include_str!("../migrations/002_configuracoes.sql"),
     include_str!("../migrations/003_convenios.sql"),
     include_str!("../migrations/004_lancamentos_convenio.sql"),
+    include_str!("../migrations/005_pessoas_e_rascunhos.sql"),
 ];
 const OPERACAO: &str =
     "Não foi possível salvar ou consultar os dados. Confira os campos e tente novamente.";
@@ -283,6 +284,44 @@ mod testes {
         assert_eq!(
             consultar(&mut db, "SELECT nome FROM pacientes", vec![]).unwrap()[0]["nome"],
             "Pessoa de teste"
+        );
+        drop(db);
+        std::fs::remove_dir_all(raiz).unwrap();
+    }
+
+    #[test]
+    fn ponte_grava_rascunho_e_pessoas_do_paciente() {
+        let raiz = std::env::temp_dir().join(format!("sencia-ponte-{}", rand::random::<u64>()));
+        std::fs::create_dir(&raiz).unwrap();
+        let chave = Chave::new(crate::chaves::aleatorio());
+        let mut db = conectar(&raiz, &chave, true).unwrap();
+        migrar(&mut db, |_| Ok(())).unwrap();
+        let comando = |sql: &str| Comando {
+            sql: sql.into(),
+            params: vec![],
+        };
+        executar(&mut db, vec![
+            comando("INSERT INTO pacientes(nome) VALUES ('Teste')"),
+            comando("INSERT INTO pessoas_paciente(id,paciente,nome,responsavel_legal) VALUES ('p',(SELECT max(id) FROM pacientes),'Mãe',1)"),
+            comando("INSERT INTO pessoas_paciente(id,paciente,nome,telefone) VALUES ('p',1,'Mãe','1') ON CONFLICT(id) DO UPDATE SET telefone=iif(1,excluded.telefone,telefone),familiar=1 WHERE paciente=excluded.paciente"),
+            comando("DELETE FROM pessoas_paciente WHERE paciente=1 AND familiar=1 AND id NOT IN ('p')"),
+            comando("INSERT INTO rascunhos_registro(id,paciente,dados) VALUES('r',1,'{\"anotacoes\":\"a\"}') ON CONFLICT(id) DO UPDATE SET dados=excluded.dados WHERE paciente=excluded.paciente"),
+        ])
+        .unwrap();
+        assert_eq!(
+            consultar(
+                &mut db,
+                "SELECT telefone FROM pessoas_paciente WHERE responsavel_legal=1 AND familiar=1",
+                vec![]
+            )
+            .unwrap()[0]["telefone"],
+            "1"
+        );
+        assert_eq!(
+            consultar(&mut db, "SELECT id FROM rascunhos_registro", vec![])
+                .unwrap()
+                .len(),
+            1
         );
         drop(db);
         std::fs::remove_dir_all(raiz).unwrap();
