@@ -501,8 +501,10 @@ export function Hoje({
                                             </Button>
                                           </h3>
                                           <small>
-                                            {hora(s.inicio)} – {final} ·{" "}
-                                            {s.duracao} min{" "}
+                                            {hora(s.inicio)} – {final}
+                                            <span className="duracao">
+                                              · {s.duracao} min
+                                            </span>
                                             {s.risco === 1 && !oculto && (
                                               <span className="alerta">
                                                 <TriangleAlert />

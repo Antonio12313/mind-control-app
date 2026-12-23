@@ -384,6 +384,29 @@ select:focus-visible,
   gap: 6px;
   white-space: nowrap;
 }
+/* The buttons shrink with the card, so they never cover the time. */
+@media (min-width: 761px) {
+  article.sessao {
+    container-type: inline-size;
+  }
+  @container (max-width: 620px) {
+    .sessao .acoes {
+      gap: 6px;
+    }
+    .sessao .acoes button {
+      min-width: 0;
+      padding-inline: 10px;
+    }
+    .sessao small:has(.alerta) .duracao {
+      display: none;
+    }
+  }
+  @container (max-width: 480px) {
+    .sessao .acoes svg {
+      display: none;
+    }
+  }
+}
 .estado {
   color: var(--suave);
   font-size: 14px;
