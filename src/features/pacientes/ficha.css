@@ -329,3 +329,40 @@ details.ficha-anamnese[open] summary {
   align-items: center;
   gap: 9px;
 }
+
+/* Bloco opcional do cadastro */
+.opcional {
+  border: 1px solid var(--borda-controle);
+  border-radius: 10px;
+  background: var(--papel);
+}
+.opcional-marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.opcional-marcar:hover {
+  background: var(--selecao);
+}
+.opcional-marcar input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+}
+.opcional-marcar small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.opcional-campos:not([hidden]) {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--borda);
+}

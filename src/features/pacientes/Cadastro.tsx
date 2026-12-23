@@ -68,6 +68,9 @@ export function EditorPaciente({
     [sujo, definirSujo] = useState(false);
   const { erro, ocupado, executar } = useAcao();
   const menor = menorDeIdade(data, local());
+  // Opens by itself for minors until the user decides otherwise.
+  const [escolha, incluirPessoa] = useState<boolean>();
+  const comPessoa = escolha ?? menor;
   useEffect(() => {
     let ativo = true;
     listarConvenios().then(
@@ -237,15 +240,34 @@ export function EditorPaciente({
             </p>
           ) : null)}
         {!p && (
-          <details key={String(menor)} open={menor || undefined}>
-            <summary>Responsável ou contato de emergência</summary>
-            <div className="grid gap-3">
-              {menor && (
-                <p>Paciente menor de idade. Informe o responsável legal.</p>
-              )}
-              <CamposPessoa />
-            </div>
-          </details>
+          <section className="opcional">
+            <label className="opcional-marcar">
+              <input
+                type="checkbox"
+                checked={comPessoa}
+                aria-expanded={comPessoa}
+                aria-controls="campos-pessoa"
+                onChange={(e) => incluirPessoa(e.target.checked)}
+              />
+              <span>
+                Adicionar responsável ou contato de emergência
+                <small>
+                  {menor
+                    ? "Paciente menor de idade. Informe o responsável legal."
+                    : "Opcional. Pai, mãe, quem paga as sessões ou quem avisar em uma emergência."}
+                </small>
+              </span>
+            </label>
+            {/* Disabled fields are not submitted, but keep what was typed. */}
+            <fieldset
+              id="campos-pessoa"
+              className="opcional-campos"
+              hidden={!comPessoa}
+              disabled={!comPessoa}
+            >
+              <CamposPessoa obrigatorio={escolha === true} />
+            </fieldset>
+          </section>
         )}
         <label>
           Observações
